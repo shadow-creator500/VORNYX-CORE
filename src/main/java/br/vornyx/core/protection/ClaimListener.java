@@ -8,7 +8,6 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.entity.Entity;
 
 public final class ClaimListener implements Listener {
     private final ClaimManager claims;
@@ -47,11 +46,10 @@ public final class ClaimListener implements Listener {
 
     @EventHandler
     public void onDamage(EntityDamageByEntityEvent event) {
-        Entity damager = event.getDamager();
-        if (!(damager instanceof Player player)) return;
-        if (event.getEntity() instanceof Player victim && !allowed(player, victim.getLocation().getChunk())) {
+        if (!(event.getDamager() instanceof Player player)) return;
+        if (!allowed(player, event.getEntity().getLocation().getChunk())) {
             event.setCancelled(true);
-            player.sendMessage(PREFIX + ChatColor.RED + "Você não pode atacar jogadores neste terreno.");
+            player.sendMessage(PREFIX + ChatColor.RED + "Você não pode atacar entidades neste terreno.");
         }
     }
 }
