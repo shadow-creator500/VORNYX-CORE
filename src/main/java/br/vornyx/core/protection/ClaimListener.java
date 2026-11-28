@@ -76,7 +76,7 @@ public final class ClaimListener implements Listener {
         if (deny(event.getPlayer(), event.getBlock().getLocation())) event.setCancelled(true);
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMultiPlace(BlockMultiPlaceEvent event) {
         for (org.bukkit.block.BlockState state : event.getReplacedBlockStates()) {
             if (deny(event.getPlayer(), state.getLocation())) {
