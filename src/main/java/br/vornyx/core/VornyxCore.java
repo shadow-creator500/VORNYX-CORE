@@ -20,6 +20,9 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.io.File;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -110,6 +113,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
         if (args[0].equalsIgnoreCase("daily")) return handleDaily(sender, args);
         if (args[0].equalsIgnoreCase("spawn")) return handleSpawn(sender, args);
         if (args[0].equalsIgnoreCase("setspawn")) return handleSetSpawn(sender, args);
+        if (args[0].equalsIgnoreCase("reload")) return handleReload(sender, args);
         if (args[0].equalsIgnoreCase("warp")) return handleWarp(sender, args);
         if (args[0].equalsIgnoreCase("home")) return handleHome(sender, args);
         if (args[0].equalsIgnoreCase("condo")) return handleCondo(sender, args);
@@ -340,6 +344,49 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
                 || properties.condominiumAt(location) != null;
     }
 
+    private boolean handleReload(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("vornyx.admin")) {
+            sender.sendMessage(PREFIX + ChatColor.RED + "Você não tem permissão.");
+            return true;
+        }
+        if (args.length != 1) {
+            sender.sendMessage(PREFIX + "Uso: /vx reload");
+            return true;
+        }
+
+        File configFile = new File(getDataFolder(), "config.yml");
+        YamlConfiguration candidate = YamlConfiguration.loadConfiguration(configFile);
+        double startingBalance = candidate.getDouble("economy.starting-balance", 100.0);
+        double dailyReward = candidate.getDouble("economy.daily-reward", 25.0);
+        long dailyCooldown = candidate.getLong("economy.daily-cooldown-seconds", 86400L);
+        int radius = candidate.getInt("spawn.protection-radius", 32);
+
+        if (!validNonNegativeAmount(startingBalance) || !validAmount(dailyReward)
+                || dailyCooldown <= 0L || radius < 0 || radius > 256) {
+            sender.sendMessage(PREFIX + ChatColor.RED
+                    + "Configuração inválida. Verifique saldo inicial, recompensa, cooldown e raio (0–256).");
+            return true;
+        }
+
+        Location spawn = warps.getSpawn();
+        if (spawn != null && spawn.getWorld() != null && radius > warps.spawnProtectionRadius()) {
+            Location corner1 = spawn.clone().subtract(radius, 0, radius);
+            Location corner2 = spawn.clone().add(radius, 0, radius);
+            if (claims.intersects(corner1, corner2)
+                    || properties.intersectsArea(corner1, corner2)) {
+                sender.sendMessage(PREFIX + ChatColor.RED
+                        + "O novo raio do spawn alcançaria um terreno ou uma propriedade existente. Configuração não recarregada.");
+                return true;
+            }
+        }
+
+        reloadConfig();
+        sender.sendMessage(PREFIX + ChatColor.GREEN
+                + "Configuração recarregada com segurança. Raio do spawn: "
+                + warps.spawnProtectionRadius() + " blocos.");
+        return true;
+    }
+
     private boolean handleDaily(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage(PREFIX + "A recompensa diária precisa ser resgatada por um jogador.");
@@ -397,7 +444,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
                     "balance", "daily", "spawn", "warp", "pay", "home", "claim", "unclaim", "claiminfo",
                     "condo", "property"
             ));
-            if (admin) options.addAll(List.of("eco", "setspawn"));
+            if (admin) options.addAll(List.of("eco", "setspawn", "reload"));
             return matching(options, args[0]);
         }
 
