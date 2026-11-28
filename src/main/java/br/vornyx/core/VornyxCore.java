@@ -55,6 +55,7 @@ public final class VornyxCore extends JavaPlugin {
             sender.sendMessage(ChatColor.GRAY + "/vornyx claim - garantir 1 lote gratuito fixo");
             sender.sendMessage(ChatColor.GRAY + "/vornyx unclaim - liberar lote gratuito");
             sender.sendMessage(ChatColor.GRAY + "/vornyx claiminfo - ver dono do lote");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx condo <create|list|remove> - condomínios");
             sender.sendMessage(ChatColor.GRAY + "/vornyx property <list|buy> - casas populares e mansões");
             return true;
         }
@@ -66,6 +67,7 @@ public final class VornyxCore extends JavaPlugin {
         }
 
         if (args[0].equalsIgnoreCase("home")) return handleHome(sender, args);
+        if (args[0].equalsIgnoreCase("condo")) return handleCondo(sender, args);
         if (args[0].equalsIgnoreCase("property")) return handleProperty(sender, args);
 
         if (args[0].equalsIgnoreCase("balance") || args[0].equalsIgnoreCase("saldo")) {
@@ -146,6 +148,66 @@ public final class VornyxCore extends JavaPlugin {
         return true;
     }
 
+    private boolean handleCondo(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            sender.sendMessage(PREFIX + "/vx condo <create|list|remove>");
+            return true;
+        }
+
+        if (args[1].equalsIgnoreCase("list")) {
+            if (properties.condominiumIds().isEmpty()) {
+                sender.sendMessage(PREFIX + "Nenhum condomínio cadastrado.");
+                return true;
+            }
+            for (String id : properties.condominiumIds()) {
+                sender.sendMessage(ChatColor.YELLOW + id + ChatColor.GRAY + " (" + properties.condominiumType(id) + ")");
+            }
+            return true;
+        }
+
+        if (!sender.hasPermission("vornyx.admin")) {
+            sender.sendMessage(PREFIX + ChatColor.RED + "Você não tem permissão.");
+            return true;
+        }
+
+        if (args[1].equalsIgnoreCase("remove")) {
+            if (args.length != 3) {
+                sender.sendMessage(PREFIX + "Uso: /vx condo remove <id>");
+                return true;
+            }
+            if (!properties.removeCondominium(args[2])) {
+                sender.sendMessage(PREFIX + "Condomínio não encontrado ou ainda possui casas cadastradas.");
+            } else {
+                sender.sendMessage(PREFIX + ChatColor.GREEN + "Condomínio removido.");
+            }
+            return true;
+        }
+
+        if (!args[1].equalsIgnoreCase("create") || args.length != 4
+                || !(sender instanceof Player player)) {
+            sender.sendMessage(PREFIX + "Uso: /vx condo create <id> <popular|mansion> (admin)");
+            return true;
+        }
+
+        String type = args[3].toLowerCase();
+        Location[] selection = properties.selection(player.getUniqueId());
+        if ((!type.equals("popular") && !type.equals("mansion"))
+                || selection == null || selection[0] == null || selection[1] == null) {
+            sender.sendMessage(PREFIX + ChatColor.RED + "Marque pos1 e pos2 e escolha popular ou mansion.");
+            return true;
+        }
+        if (claims.intersects(selection[0], selection[1])) {
+            sender.sendMessage(PREFIX + ChatColor.RED + "A área do condomínio cruza um lote gratuito protegido.");
+            return true;
+        }
+        if (!properties.createCondominium(args[2], type, selection[0], selection[1])) {
+            sender.sendMessage(PREFIX + ChatColor.RED + "ID inválido, área sobreposta ou falha ao salvar.");
+            return true;
+        }
+        sender.sendMessage(PREFIX + ChatColor.GREEN + "Condomínio " + args[2] + " criado. Agora cadastre as casas dentro dele.");
+        return true;
+    }
+
     private boolean handleProperty(CommandSender sender, String[] args) {
         if (args.length < 2) {
             sender.sendMessage(PREFIX + "/vx property <pos1|pos2|create|list|buy|owner|remove>");
@@ -187,8 +249,9 @@ public final class VornyxCore extends JavaPlugin {
             }
             for (String id : properties.ids()) {
                 UUID owner = properties.owner(id);
-                sender.sendMessage(ChatColor.YELLOW + id + ChatColor.GRAY + " (" + properties.type(id) + ") "
-                        + format(properties.price(id)) + " - " + (owner == null ? "disponível" : "vendida"));
+                sender.sendMessage(ChatColor.YELLOW + id + ChatColor.GRAY + " (" + properties.type(id)
+                        + " / " + properties.condominium(id) + ") " + format(properties.price(id))
+                        + " - " + (owner == null ? "disponível" : "vendida"));
             }
             return true;
         }
@@ -227,7 +290,7 @@ public final class VornyxCore extends JavaPlugin {
                 return true;
             }
             if (!properties.create(args[2], type, price, selection[0], selection[1])) {
-                sender.sendMessage(PREFIX + ChatColor.RED + "ID inválido, região sobreposta ou falha ao salvar.");
+                sender.sendMessage(PREFIX + ChatColor.RED + "ID inválido, região sobreposta, condomínio do mesmo tipo ausente ou falha ao salvar.");
                 return true;
             }
             sender.sendMessage(PREFIX + ChatColor.GREEN + "Propriedade cadastrada: " + args[2]);
