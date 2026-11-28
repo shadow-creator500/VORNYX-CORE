@@ -82,7 +82,8 @@ public final class WarpManager {
     }
 
     private boolean validName(String name) {
-        return name != null && name.matches("[a-zA-Z0-9_-]{1,24}");
+        if (name == null || !name.matches("[a-zA-Z0-9_-]{1,24}")) return false;
+        return !Set.of("list", "set", "remove").contains(name.toLowerCase(java.util.Locale.ROOT));
     }
 
     private boolean validLocation(Location location) {
