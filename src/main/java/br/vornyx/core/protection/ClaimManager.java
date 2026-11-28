@@ -46,6 +46,7 @@ public final class ClaimManager {
     }
 
     public int count(UUID playerId) {
+        if (playerId == null) return 0;
         int total = 0;
         for (String claimKey : data.getKeys(false)) {
             if (playerId.toString().equals(data.getString(claimKey))) total++;
