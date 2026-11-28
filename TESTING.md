@@ -44,7 +44,8 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 - Try registering a popular house outside the popular condominium or a mansion inside the popular condominium; both should fail.
 - Confirm free plots cannot be claimed anywhere inside either condominium, including shared roads and empty spaces.
 - Confirm only the owner can build/interact in a purchased house; other players cannot build in the house or shared condominium area.
-- Buy a test property with `/vx property buy <id>`, restart, and confirm the owner and purchase remain saved.
+- Buy a test property with `/vx property buy <id>`, restart, and confirm the owner and purchase remain saved exactly once.
+- Inspect `balances.yml` and confirm there are no leftover entries in `pendingPurchases` after a fully completed purchase; pending purchases are reconciled on startup if the server stops during a purchase.
 - Confirm a condominium cannot be removed while it still contains registered houses.
 
 ## Protection boundaries
