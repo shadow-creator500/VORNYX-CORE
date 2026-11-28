@@ -409,7 +409,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
                 sender.sendMessage(PREFIX + "Saldo insuficiente ou não foi possível registrar o pagamento.");
                 return true;
             }
-            if (!properties.buy(id, player.getUniqueId())) {
+            if (!properties.buy(id, player.getUniqueId(), transactionId)) {
                 if (economy.rollbackPropertyPurchase(transactionId)) {
                     sender.sendMessage(PREFIX + "Compra falhou; pagamento devolvido.");
                 } else {
