@@ -1,33 +1,17 @@
-# VORNYX Housing System
+# VORNYX Housing
 
-## Separate residential zones
+## Zones
+- Free plots: separate system, fixed size, limited, no expansion.
+- Popular homes: American suburban-style homes in their own protected condominium.
+- Mansions: large properties in a separate protected luxury condominium.
 
-### Free plots
-- One fixed-size free plot per player (proposed 16x16).
-- No expansion system.
-- Protection is handled by the free-claim module.
+## Admin setup
+1. Stand at first corner and use `/vx property pos1`.
+2. Stand at opposite corner and use `/vx property pos2`.
+3. Register: `/vx property create <id> <popular|mansion> <price>`.
 
-### Popular home condominium
-- Separate neighborhood with American-suburban style prefab houses (garages, front yards, sidewalks; 1-2 floors).
-- Properties are individually protected and sold through the server economy.
-- No free-claim overlap.
+## Player commands
+- `/vx property list`
+- `/vx property buy <id>`
 
-### Mansion condominium
-- Separate luxury neighborhood with larger homes, yards and optional pools/garages.
-- Individually protected properties sold through the server economy.
-- No free-claim overlap.
-
-## Implementation sequence
-1. Admin property setup: mark two corners of a property region and register an ID, category and price.
-2. Listings and purchase command, with balance check and atomic payment.
-3. Persist ownership and property regions.
-4. Protection listeners for blocks, containers, interactions, entities and common environmental events.
-5. Optional admin reclaim/resale and player transfer policies, defined by server rules.
-
-## Proposed command interface
-- `/vx property pos1` and `/vx property pos2`: select corners.
-- `/vx property create <id> <popular|mansion> <price>`: register selected region.
-- `/vx property list`: list available properties.
-- `/vx property buy <id>`: purchase available property.
-
-These are a proposed interface and not yet implemented in the plugin. The protection and payment integration must be tested on the hosted server before opening the system to players.
+Admins require `vornyx.admin`. Properties are stored in `properties.yml`. Protection covers block break/place, clicked-block interactions, and player-caused entity damage in registered regions. Test on the hosted Paper server before public use; this initial implementation does not yet cover every environmental event, container edge case, or ownership-management feature.
