@@ -186,6 +186,11 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
         if (root.equals("home") && args.length == 2) {
             return matching(List.of("set", "go", "delete", "list"), args[1]);
         }
+        if (root.equals("home") && args.length == 3
+                && (args[1].equalsIgnoreCase("go") || args[1].equalsIgnoreCase("delete"))
+                && sender instanceof Player player) {
+            return matching(homes.list(player.getUniqueId()), args[2]);
+        }
 
         if (root.equals("condo")) {
             if (args.length == 2) {
@@ -484,6 +489,17 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
         return true;
     }
 
+    private boolean canUseLocation(Player player, Location location) {
+        if (player == null || location == null || location.getWorld() == null) return false;
+        if (player.hasPermission("vornyx.admin")) return true;
+
+        if (claims.isClaimed(location.getChunk())) {
+            UUID claimOwner = claims.owner(location.getChunk());
+            if (claimOwner == null || !claimOwner.equals(player.getUniqueId())) return false;
+        }
+        return properties.allowed(player.getUniqueId(), location);
+    }
+
     private boolean handleHome(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage(PREFIX + "Esse sistema precisa ser usado por um jogador.");
@@ -502,6 +518,10 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
                     sender.sendMessage(PREFIX + "Uso: /vornyx home set <nome>");
                     return true;
                 }
+                if (!canUseLocation(player, player.getLocation())) {
+                    sender.sendMessage(PREFIX + ChatColor.RED + "Você não pode marcar uma casa dentro de uma área protegida por outra pessoa.");
+                    return true;
+                }
                 if (!homes.set(player.getUniqueId(), args[2].toLowerCase(), player.getLocation(), limit)) {
                     sender.sendMessage(PREFIX + "Nome inválido ou limite de casas atingido (" + limit + ").");
                     return true;
@@ -516,6 +536,10 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
                 var location = homes.get(player.getUniqueId(), args[2].toLowerCase());
                 if (location == null || location.getWorld() == null) {
                     sender.sendMessage(PREFIX + "Casa não encontrada ou mundo indisponível.");
+                    return true;
+                }
+                if (!canUseLocation(player, location)) {
+                    sender.sendMessage(PREFIX + ChatColor.RED + "Você não tem acesso a essa área protegida.");
                     return true;
                 }
                 if (!player.teleport(location)) {
