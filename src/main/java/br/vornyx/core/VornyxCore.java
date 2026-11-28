@@ -36,6 +36,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
         homes = new HomeManager(this);
         claims = new ClaimManager(this);
         properties = new PropertyManager(this);
+        economy.recoverPropertyPurchases(properties);
         Bukkit.getPluginManager().registerEvents(new PropertyListener(properties), this);
         Bukkit.getPluginManager().registerEvents(new ClaimListener(claims), this);
         if (getCommand("vornyx") != null) getCommand("vornyx").setTabCompleter(this);
@@ -403,20 +404,26 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
                 sender.sendMessage(PREFIX + "Preço da propriedade inválido. Avise a administração.");
                 return true;
             }
-            if (!economy.withdraw(player.getUniqueId(), price)) {
-                sender.sendMessage(PREFIX + "Saldo insuficiente ou falha ao salvar o pagamento.");
+            String transactionId = economy.beginPropertyPurchase(player.getUniqueId(), id, price);
+            if (transactionId == null) {
+                sender.sendMessage(PREFIX + "Saldo insuficiente ou não foi possível registrar o pagamento.");
                 return true;
             }
             if (!properties.buy(id, player.getUniqueId())) {
-                if (economy.deposit(player.getUniqueId(), price)) {
+                if (economy.rollbackPropertyPurchase(transactionId)) {
                     sender.sendMessage(PREFIX + "Compra falhou; pagamento devolvido.");
                 } else {
-                    getLogger().severe("FALHA CRITICA: não foi possível estornar " + format(price)
-                            + " ao jogador " + player.getUniqueId() + " após falha na compra da propriedade " + id + ".");
+                    getLogger().severe("FALHA CRITICA: não foi possível concluir o estorno da compra "
+                            + id + " do jogador " + player.getUniqueId()
+                            + ". O registro ficou salvo para recuperação na próxima inicialização.");
                     sender.sendMessage(PREFIX + ChatColor.RED
-                            + "A compra falhou e o estorno automático também. Avise a administração e informe a casa " + id + ".");
+                            + "A compra falhou. O estorno está pendente e será tentado novamente ao reiniciar. Avise a administração.");
                 }
                 return true;
+            }
+            if (!economy.completePropertyPurchase(transactionId)) {
+                getLogger().severe("A compra de " + id + " foi salva, mas o registro de transação "
+                        + transactionId + " não pôde ser finalizado. A recuperação será feita na próxima inicialização.");
             }
             sender.sendMessage(PREFIX + ChatColor.GREEN + "Você comprou " + id + "!");
             return true;
