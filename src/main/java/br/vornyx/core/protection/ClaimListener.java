@@ -17,6 +17,7 @@ import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -67,6 +68,16 @@ public final class ClaimListener implements Listener {
     @EventHandler
     public void onPlace(BlockPlaceEvent event) {
         if (deny(event.getPlayer(), event.getBlock().getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onMultiPlace(BlockMultiPlaceEvent event) {
+        for (org.bukkit.block.BlockState state : event.getReplacedBlockStates()) {
+            if (deny(event.getPlayer(), state.getLocation())) {
+                event.setCancelled(true);
+                return;
+            }
+        }
     }
 
     @EventHandler
