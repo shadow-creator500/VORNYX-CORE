@@ -51,6 +51,8 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 
 - Test bucket placement both inside a protected area and from the adjacent outside block toward the protected area.
 - Test pressure plates and tripwires inside a protected area with both the owner and another player.
+- Test dispensers/dropper outputs at the boundary and confirm they cannot send items or liquids across a protected boundary.
+- Test leashing and shearing animals inside a protected claim/house as the owner and as another player.
 - Test hoppers moving items from inside to outside a claim/house, from outside to inside, and between two protected areas with different owners; cross-boundary movement should be blocked.
 - Drop an item inside a protected plot and confirm only its owner can pick it up.
 - Test pistons pushing or pulling blocks across a claim or housing boundary; crossing should be blocked.
