@@ -55,6 +55,31 @@ public final class EconomyManager {
         return setBalance(uuid, current - amount);
     }
 
+    public boolean transfer(UUID sender, UUID recipient, double amount) {
+        if (sender == null || recipient == null || sender.equals(recipient) || !validAmount(amount)) {
+            return false;
+        }
+
+        double senderBalance = getBalance(sender);
+        double recipientBalance = getBalance(recipient);
+        if (senderBalance < amount || !Double.isFinite(recipientBalance + amount)) return false;
+
+        String senderKey = sender.toString();
+        String recipientKey = recipient.toString();
+        boolean senderExisted = data.contains(senderKey);
+        boolean recipientExisted = data.contains(recipientKey);
+        Object oldSender = data.get(senderKey);
+        Object oldRecipient = data.get(recipientKey);
+
+        data.set(senderKey, senderBalance - amount);
+        data.set(recipientKey, recipientBalance + amount);
+        if (save()) return true;
+
+        data.set(senderKey, senderExisted ? oldSender : null);
+        data.set(recipientKey, recipientExisted ? oldRecipient : null);
+        return false;
+    }
+
     private boolean validAmount(double amount) {
         return Double.isFinite(amount) && amount > 0;
     }
