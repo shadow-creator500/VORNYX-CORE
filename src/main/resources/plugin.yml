@@ -1,0 +1,15 @@
+name: VornyxCore
+version: 0.1.0
+main: br.vornyx.core.VornyxCore
+api-version: '1.21'
+author: shadow-creator500
+description: Core plugin for the VORNYX Minecraft server.
+commands:
+  vornyx:
+    description: Main VORNYX Core command
+    usage: /vornyx
+    aliases: [vx]
+permissions:
+  vornyx.admin:
+    description: Access to VORNYX Core admin command
+    default: op
