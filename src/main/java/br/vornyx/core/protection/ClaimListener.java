@@ -7,6 +7,9 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.inventory.InventoryPickupItemEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
@@ -191,6 +194,33 @@ public final class ClaimListener implements Listener {
         if (pistonTouchesProtected(event.getBlock(), event.getBlocks(), event.getDirection())) {
             event.setCancelled(true);
         }
+    }
+
+    private boolean inventoryFlowProtected(Location source, Location destination) {
+        if (source == null || destination == null
+                || source.getWorld() == null || destination.getWorld() == null) return false;
+        boolean sourceClaimed = protectedAt(source);
+        boolean destinationClaimed = protectedAt(destination);
+        if (!sourceClaimed && !destinationClaimed) return false;
+        if (!sourceClaimed || !destinationClaimed) return true;
+
+        java.util.UUID sourceOwner = claims.owner(source.getChunk());
+        java.util.UUID destinationOwner = claims.owner(destination.getChunk());
+        return sourceOwner == null || !sourceOwner.equals(destinationOwner);
+    }
+
+    @EventHandler
+    public void onInventoryMove(InventoryMoveItemEvent event) {
+        Location source = event.getSource().getLocation();
+        Location destination = event.getDestination().getLocation();
+        if (inventoryFlowProtected(source, destination)) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onInventoryPickup(InventoryPickupItemEvent event) {
+        Location source = event.getItem().getLocation();
+        Location destination = event.getInventory().getLocation();
+        if (inventoryFlowProtected(source, destination)) event.setCancelled(true);
     }
 
     @EventHandler
