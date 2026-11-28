@@ -4,6 +4,8 @@ import br.vornyx.core.economy.EconomyManager;
 import br.vornyx.core.homes.HomeManager;
 import br.vornyx.core.protection.ClaimManager;
 import br.vornyx.core.protection.ClaimListener;
+import br.vornyx.core.property.PropertyManager;
+import br.vornyx.core.property.PropertyListener;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
@@ -17,12 +19,15 @@ public final class VornyxCore extends JavaPlugin {
     private EconomyManager economy;
     private HomeManager homes;
     private ClaimManager claims;
+    private PropertyManager properties;
 
     @Override
     public void onEnable() {
         economy = new EconomyManager(this);
         homes = new HomeManager(this);
         claims = new ClaimManager(this);
+        properties = new PropertyManager(this);
+        Bukkit.getPluginManager().registerEvents(new PropertyListener(properties), this);
         Bukkit.getPluginManager().registerEvents(new ClaimListener(claims), this);
         getLogger().info("VORNYX-CORE enabled.");
     }
@@ -50,6 +55,7 @@ public final class VornyxCore extends JavaPlugin {
             return handleClaim(sender, args);
 
         if (args[0].equalsIgnoreCase("home")) return handleHome(sender, args);
+        if (args[0].equalsIgnoreCase("property")) return handleProperty(sender, args);
 
         if (args[0].equalsIgnoreCase("balance") || args[0].equalsIgnoreCase("saldo")) {
             if (!(sender instanceof Player player)) {
@@ -128,6 +134,34 @@ public final class VornyxCore extends JavaPlugin {
 
         sender.sendMessage(PREFIX + "Comando desconhecido. Use /vornyx.");
         return true;
+    }
+
+    private boolean handleProperty(CommandSender sender, String[] args) {
+        if (args.length < 2) { sender.sendMessage(PREFIX + "/vx property <pos1|pos2|create|list|buy>"); return true; }
+        if (args[1].equalsIgnoreCase("list")) {
+            for (String id : properties.ids()) { UUID owner=properties.owner(id); sender.sendMessage(ChatColor.YELLOW+id+ChatColor.GRAY+" ("+properties.type(id)+") "+format(properties.price(id))+" - "+(owner==null?"disponível":"vendida")); }
+            return true;
+        }
+        if (!(sender instanceof Player player)) { sender.sendMessage(PREFIX+"Comando para jogadores."); return true; }
+        if (args[1].equalsIgnoreCase("pos1")||args[1].equalsIgnoreCase("pos2")) {
+            if(!player.hasPermission("vornyx.admin")){sender.sendMessage(PREFIX+ChatColor.RED+"Sem permissão.");return true;}
+            properties.setPos(player.getUniqueId(),args[1].equalsIgnoreCase("pos1")?0:1,player.getLocation());
+            sender.sendMessage(PREFIX+ChatColor.GREEN+args[1]+" marcado.");return true;
+        }
+        if(args[1].equalsIgnoreCase("create")){
+            if(!player.hasPermission("vornyx.admin")||args.length!=5){sender.sendMessage(PREFIX+"Uso: /vx property create <id> <popular|mansion> <preço>");return true;}
+            String type=args[3].toLowerCase();double price=parseAmount(args[4]);var sel=properties.selection(player.getUniqueId());
+            if(!type.equals("popular")&&!type.equals("mansion")||!validAmount(price)||sel==null||sel[0]==null||sel[1]==null||!properties.create(args[2],type,price,sel[0],sel[1])){sender.sendMessage(PREFIX+ChatColor.RED+"Seleção inválida, ID existente ou preço inválido.");return true;}
+            sender.sendMessage(PREFIX+ChatColor.GREEN+"Propriedade cadastrada: "+args[2]);return true;
+        }
+        if(args[1].equalsIgnoreCase("buy")){
+            if(args.length!=3){sender.sendMessage(PREFIX+"Uso: /vx property buy <id>");return true;}
+            String id=args[2];if(!properties.ids().contains(id)||properties.owner(id)!=null){sender.sendMessage(PREFIX+"Propriedade inexistente ou já vendida.");return true;}
+            double price=properties.price(id);if(!economy.withdraw(player.getUniqueId(),price)){sender.sendMessage(PREFIX+"Saldo insuficiente.");return true;}
+            if(!properties.buy(id,player.getUniqueId())){economy.deposit(player.getUniqueId(),price);sender.sendMessage(PREFIX+"Compra falhou; pagamento devolvido.");return true;}
+            sender.sendMessage(PREFIX+ChatColor.GREEN+"Você comprou "+id+"!");return true;
+        }
+        sender.sendMessage(PREFIX+"Subcomando inválido.");return true;
     }
 
     private boolean handleClaim(CommandSender sender, String[] args) {
