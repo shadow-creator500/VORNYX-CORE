@@ -1,16 +1,146 @@
 package br.vornyx.core.protection;
-import org.bukkit.ChatColor;import org.bukkit.entity.Player;import org.bukkit.event.EventHandler;import org.bukkit.event.Listener;import org.bukkit.event.block.*;import org.bukkit.event.player.PlayerInteractEvent;import org.bukkit.event.player.PlayerBucketEvent;import org.bukkit.event.player.PlayerArmorStandManipulateEvent;import org.bukkit.event.entity.EntityDamageByEntityEvent;import org.bukkit.event.hanging.HangingBreakByEntityEvent;import org.bukkit.event.hanging.HangingPlaceEvent;
-public final class ClaimListener implements Listener{
- private final ClaimManager claims;private static final String PREFIX=ChatColor.DARK_RED+"[VORNYX] "+ChatColor.GRAY;public ClaimListener(ClaimManager c){claims=c;}
- private boolean allowed(Player p,org.bukkit.Chunk ch){var o=claims.owner(ch);return o==null||o.equals(p.getUniqueId())||p.hasPermission("vornyx.admin");}
- private boolean deny(Player p,org.bukkit.Location l){if(allowed(p,l.getChunk()))return false;p.sendMessage(PREFIX+ChatColor.RED+"Terreno protegido.");return true;}
- @EventHandler public void onBreak(BlockBreakEvent e){if(deny(e.getPlayer(),e.getBlock().getLocation()))e.setCancelled(true);}
- @EventHandler public void onPlace(BlockPlaceEvent e){if(deny(e.getPlayer(),e.getBlock().getLocation()))e.setCancelled(true);}
- @EventHandler public void onInteract(PlayerInteractEvent e){if(e.getClickedBlock()!=null&&deny(e.getPlayer(),e.getClickedBlock().getLocation()))e.setCancelled(true);}
- @EventHandler public void onBucket(PlayerBucketEvent e){if(deny(e.getPlayer(),e.getBlock().getLocation()))e.setCancelled(true);}
- @EventHandler public void onArmorStand(PlayerArmorStandManipulateEvent e){if(deny(e.getPlayer(),e.getRightClicked().getLocation()))e.setCancelled(true);}
- @EventHandler public void onHangingBreak(HangingBreakByEntityEvent e){if(e.getRemover() instanceof Player p&&deny(p,e.getEntity().getLocation()))e.setCancelled(true);}
- @EventHandler public void onHangingPlace(HangingPlaceEvent e){if(deny(e.getPlayer(),e.getEntity().getLocation()))e.setCancelled(true);}
- @EventHandler public void onIgnite(BlockIgniteEvent e){if(e.getPlayer()!=null&&deny(e.getPlayer(),e.getBlock().getLocation()))e.setCancelled(true);}
- @EventHandler public void onDamage(EntityDamageByEntityEvent e){if(e.getDamager() instanceof Player p&&deny(p,e.getEntity().getLocation()))e.setCancelled(true);}
+
+import org.bukkit.ChatColor;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockSpreadEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.hanging.HangingBreakByEntityEvent;
+import org.bukkit.event.hanging.HangingPlaceEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
+import org.bukkit.event.player.PlayerBucketEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+
+public final class ClaimListener implements Listener {
+    private static final String PREFIX = ChatColor.DARK_RED + "[VORNYX] " + ChatColor.GRAY;
+    private final ClaimManager claims;
+
+    public ClaimListener(ClaimManager claims) {
+        this.claims = claims;
+    }
+
+    private boolean protectedAt(Location location) {
+        return location != null && location.getWorld() != null
+                && claims.owner(location.getChunk()) != null;
+    }
+
+    private boolean deny(Player player, Location location) {
+        if (!protectedAt(location) || player.hasPermission("vornyx.admin")) return false;
+        player.sendMessage(PREFIX + ChatColor.RED + "Terreno protegido.");
+        return true;
+    }
+
+    @EventHandler
+    public void onBreak(BlockBreakEvent event) {
+        if (deny(event.getPlayer(), event.getBlock().getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onPlace(BlockPlaceEvent event) {
+        if (deny(event.getPlayer(), event.getBlock().getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onInteract(PlayerInteractEvent event) {
+        if (event.getClickedBlock() != null
+                && deny(event.getPlayer(), event.getClickedBlock().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onInteractEntity(PlayerInteractEntityEvent event) {
+        if (deny(event.getPlayer(), event.getRightClicked().getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onBucket(PlayerBucketEvent event) {
+        if (deny(event.getPlayer(), event.getBlock().getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onArmorStand(PlayerArmorStandManipulateEvent event) {
+        if (deny(event.getPlayer(), event.getRightClicked().getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onHangingBreak(HangingBreakByEntityEvent event) {
+        if (event.getRemover() instanceof Player player
+                && deny(player, event.getEntity().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onHangingPlace(HangingPlaceEvent event) {
+        if (deny(event.getPlayer(), event.getEntity().getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onIgnite(BlockIgniteEvent event) {
+        if (protectedAt(event.getBlock().getLocation())) {
+            event.setCancelled(true);
+            if (event.getPlayer() != null) deny(event.getPlayer(), event.getBlock().getLocation());
+        }
+    }
+
+    @EventHandler
+    public void onDamage(EntityDamageByEntityEvent event) {
+        Player attacker = null;
+        if (event.getDamager() instanceof Player player) {
+            attacker = player;
+        } else if (event.getDamager() instanceof Projectile projectile
+                && projectile.getShooter() instanceof Player player) {
+            attacker = player;
+        }
+
+        if (attacker != null && deny(attacker, event.getEntity().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onBurn(BlockBurnEvent event) {
+        if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onSpread(BlockSpreadEvent event) {
+        if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onFluidFlow(BlockFromToEvent event) {
+        if (protectedAt(event.getBlock().getLocation())
+                || protectedAt(event.getToBlock().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onEntityChangeBlock(EntityChangeBlockEvent event) {
+        if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onBlockExplosion(BlockExplodeEvent event) {
+        event.blockList().removeIf(block -> protectedAt(block.getLocation()));
+    }
+
+    @EventHandler
+    public void onEntityExplosion(EntityExplodeEvent event) {
+        event.blockList().removeIf(block -> protectedAt(block.getLocation()));
+    }
 }
