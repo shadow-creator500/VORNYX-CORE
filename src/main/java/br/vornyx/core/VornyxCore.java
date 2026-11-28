@@ -232,11 +232,21 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
             sender.sendMessage(PREFIX + "Uso: /vx setspawn");
             return true;
         }
-        if (isProtectedLocation(player.getLocation())) {
+        Location spawnLocation = player.getLocation();
+        int radius = warps.spawnProtectionRadius();
+        Location areaCorner1 = spawnLocation.clone().subtract(radius, 0, radius);
+        Location areaCorner2 = spawnLocation.clone().add(radius, 0, radius);
+        if (claims.intersects(areaCorner1, areaCorner2)
+                || properties.intersectsArea(areaCorner1, areaCorner2)) {
+            sender.sendMessage(PREFIX + ChatColor.RED
+                    + "O raio de proteção do spawn cruza um terreno, casa ou condomínio já existente.");
+            return true;
+        }
+        if (isProtectedLocation(spawnLocation)) {
             sender.sendMessage(PREFIX + ChatColor.RED + "Defina o spawn em uma área pública, fora de terrenos protegidos.");
             return true;
         }
-        if (!warps.setSpawn(player.getLocation())) {
+        if (!warps.setSpawn(spawnLocation)) {
             sender.sendMessage(PREFIX + ChatColor.RED + "Não foi possível salvar o spawn.");
             return true;
         }
