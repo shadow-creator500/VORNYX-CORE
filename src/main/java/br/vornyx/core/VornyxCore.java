@@ -470,17 +470,37 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
                 sender.sendMessage(PREFIX + ChatColor.GREEN + "Proteção removida.");
             }
             case "claiminfo" -> {
-                if (!claims.isClaimed(chunk)) {
-                    sender.sendMessage(PREFIX + "Este lote está livre.");
-                } else {
+                if (claims.isClaimed(chunk)) {
                     UUID owner = claims.owner(chunk);
                     if (owner == null) {
                         sender.sendMessage(PREFIX + ChatColor.RED
                                 + "A proteção deste lote está com dados inválidos. Avise a administração.");
                     } else {
                         OfflinePlayer offline = Bukkit.getOfflinePlayer(owner);
-                        sender.sendMessage(PREFIX + "Dono: " + ChatColor.YELLOW
+                        sender.sendMessage(PREFIX + "Dono do lote gratuito: " + ChatColor.YELLOW
                                 + (offline.getName() == null ? owner : offline.getName()));
+                    }
+                } else {
+                    String propertyId = properties.propertyAt(player.getLocation());
+                    if (propertyId != null) {
+                        UUID owner = properties.owner(propertyId);
+                        String status = owner == null ? "disponível para compra" : "vendida";
+                        sender.sendMessage(PREFIX + "Casa " + ChatColor.YELLOW + propertyId
+                                + ChatColor.GRAY + " (" + properties.type(propertyId) + ") - " + status);
+                        if (owner != null) {
+                            OfflinePlayer offline = Bukkit.getOfflinePlayer(owner);
+                            sender.sendMessage(PREFIX + "Proprietário: " + ChatColor.YELLOW
+                                    + (offline.getName() == null ? owner : offline.getName()));
+                        }
+                    } else {
+                        String condominiumId = properties.condominiumAt(player.getLocation());
+                        if (condominiumId != null) {
+                            sender.sendMessage(PREFIX + "Área comum protegida do condomínio "
+                                    + ChatColor.YELLOW + condominiumId + ChatColor.GRAY
+                                    + " (" + properties.condominiumType(condominiumId) + ").");
+                        } else {
+                            sender.sendMessage(PREFIX + "Este chunk não possui proteção registrada.");
+                        }
                     }
                 }
             }
