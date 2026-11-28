@@ -13,6 +13,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.inventory.Inventory;
@@ -62,7 +63,7 @@ public final class PropertyListener implements Listener {
         player.sendMessage(ChatColor.RED + "Área de propriedade protegida.");
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         if (protect(event.getPlayer(), event.getBlock().getLocation())) {
             event.setCancelled(true);
@@ -70,7 +71,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         if (protect(event.getPlayer(), event.getBlock().getLocation())) {
             event.setCancelled(true);
@@ -78,7 +79,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMultiPlace(BlockMultiPlaceEvent event) {
         for (org.bukkit.block.BlockState state : event.getReplacedBlockStates()) {
             if (protect(event.getPlayer(), state.getLocation())) {
@@ -89,7 +90,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getClickedBlock() != null
                 && protect(event.getPlayer(), event.getClickedBlock().getLocation())) {
@@ -98,7 +99,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPhysicalInteract(EntityInteractEvent event) {
         if (event.getEntity() instanceof Player player
                 && protect(player, event.getBlock().getLocation())) {
@@ -107,7 +108,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInteractEntity(PlayerInteractEntityEvent event) {
         if (protect(event.getPlayer(), event.getRightClicked().getLocation())) {
             event.setCancelled(true);
@@ -115,7 +116,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
         Player attacker = null;
         if (event.getDamager() instanceof Player player) {
@@ -135,7 +136,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onShear(PlayerShearEntityEvent event) {
         if (protect(event.getPlayer(), event.getEntity().getLocation())) {
             event.setCancelled(true);
@@ -143,7 +144,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerPickupItem(EntityPickupItemEvent event) {
         if (event.getEntity() instanceof Player player
                 && protect(player, event.getItem().getLocation())) {
@@ -152,7 +153,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBucket(PlayerBucketEvent event) {
         Location clicked = event.getBlock().getLocation();
         Location target = event.getBlock().getRelative(event.getBlockFace()).getLocation();
@@ -162,7 +163,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onArmorStand(PlayerArmorStandManipulateEvent event) {
         if (protect(event.getPlayer(), event.getRightClicked().getLocation())) {
             event.setCancelled(true);
@@ -170,7 +171,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onHangingBreak(HangingBreakByEntityEvent event) {
         if (event.getRemover() instanceof Player player
                 && protect(player, event.getEntity().getLocation())) {
@@ -179,7 +180,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onHangingPlace(HangingPlaceEvent event) {
         if (protect(event.getPlayer(), event.getEntity().getLocation())) {
             event.setCancelled(true);
@@ -187,7 +188,7 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onIgnite(BlockIgniteEvent event) {
         Location location = event.getBlock().getLocation();
         if (event.getPlayer() != null) {
@@ -200,12 +201,12 @@ public final class PropertyListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBurn(BlockBurnEvent event) {
         if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onSpread(BlockSpreadEvent event) {
         Material sourceType = event.getSource().getType();
         if (sourceType != Material.FIRE && sourceType != Material.SOUL_FIRE) return;
@@ -222,14 +223,14 @@ public final class PropertyListener implements Listener {
         return protectedAt(from) || protectedAt(to);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onFluidFlow(BlockFromToEvent event) {
         if (fluidCrossesHousing(event.getBlock().getLocation(), event.getToBlock().getLocation())) {
             event.setCancelled(true);
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityChangeBlock(EntityChangeBlockEvent event) {
         if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
     }
@@ -242,7 +243,7 @@ public final class PropertyListener implements Listener {
         return protectedAt(source) || protectedAt(target);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDispense(BlockDispenseEvent event) {
         if (!(event.getBlock().getBlockData() instanceof Directional directional)) return;
         Location source = event.getBlock().getLocation();
@@ -285,14 +286,14 @@ public final class PropertyListener implements Listener {
                 || expectedZone.endsWith(":unowned");
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPistonExtend(BlockPistonExtendEvent event) {
         if (pistonTouchesProtected(event.getBlock(), event.getBlocks(), event.getDirection())) {
             event.setCancelled(true);
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPistonRetract(BlockPistonRetractEvent event) {
         if (pistonTouchesProtected(event.getBlock(), event.getBlocks(), event.getDirection())) {
             event.setCancelled(true);
@@ -327,26 +328,26 @@ public final class PropertyListener implements Listener {
         return true;
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInventoryMove(InventoryMoveItemEvent event) {
         Location source = inventoryLocation(event.getSource());
         Location destination = inventoryLocation(event.getDestination());
         if (inventoryFlowProtected(source, destination)) event.setCancelled(true);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInventoryPickup(InventoryPickupItemEvent event) {
         Location source = event.getItem().getLocation();
         Location destination = inventoryLocation(event.getInventory());
         if (inventoryFlowProtected(source, destination)) event.setCancelled(true);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockExplosion(BlockExplodeEvent event) {
         event.blockList().removeIf(block -> protectedAt(block.getLocation()));
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityExplosion(EntityExplodeEvent event) {
         event.blockList().removeIf(block -> protectedAt(block.getLocation()));
     }
