@@ -420,9 +420,12 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
             }
             for (String id : properties.ids()) {
                 UUID owner = properties.owner(id);
+                String status = !properties.hasOwnerRecord(id) ? "disponível"
+                        : owner == null ? "registro de proprietário inválido (administração)"
+                        : "vendida";
                 sender.sendMessage(ChatColor.YELLOW + id + ChatColor.GRAY + " (" + properties.type(id)
                         + " / " + properties.condominium(id) + ") " + format(properties.price(id))
-                        + " - " + (owner == null ? "disponível" : "vendida"));
+                        + " - " + status);
             }
             return true;
         }
@@ -474,8 +477,12 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
                 return true;
             }
             String id = args[2];
-            if (!properties.ids().contains(id) || properties.owner(id) != null) {
-                sender.sendMessage(PREFIX + "Propriedade inexistente ou já vendida.");
+            if (!properties.ids().contains(id)) {
+                sender.sendMessage(PREFIX + "Propriedade inexistente.");
+                return true;
+            }
+            if (properties.hasOwnerRecord(id)) {
+                sender.sendMessage(PREFIX + "Propriedade já vendida ou com registro de proprietário inválido. Avise a administração.");
                 return true;
             }
             double price = properties.price(id);
@@ -558,7 +565,10 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
                     String propertyId = properties.propertyAt(player.getLocation());
                     if (propertyId != null) {
                         UUID owner = properties.owner(propertyId);
-                        String status = owner == null ? "disponível para compra" : "vendida";
+                        boolean ownerRecord = properties.hasOwnerRecord(propertyId);
+                        String status = !ownerRecord ? "disponível para compra"
+                                : owner == null ? "registro de proprietário inválido; avise a administração"
+                                : "vendida";
                         sender.sendMessage(PREFIX + "Casa " + ChatColor.YELLOW + propertyId
                                 + ChatColor.GRAY + " (" + properties.type(propertyId) + ") - " + status);
                         if (owner != null) {
