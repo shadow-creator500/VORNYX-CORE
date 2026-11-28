@@ -1,5 +1,7 @@
 package br.vornyx.core.homes;
 
+import br.vornyx.core.storage.AtomicYamlStorage;
+
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -77,12 +79,6 @@ public final class HomeManager {
     }
 
     private boolean save() {
-        try {
-            data.save(file);
-            return true;
-        } catch (IOException exception) {
-            plugin.getLogger().severe("Could not save homes.yml: " + exception.getMessage());
-            return false;
-        }
+        return AtomicYamlStorage.save(plugin, data, file, "homes.yml");
     }
 }
