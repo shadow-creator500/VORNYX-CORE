@@ -24,6 +24,7 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 ## Spawn and public warps
 
 - As an operator, stand in an unprotected public area and run `/vx setspawn`.
+- Confirm non-admin players cannot break/place blocks, interact with containers, use buckets, damage entities or move items across the configured spawn protection radius; operators should still be able to build there.
 - As PlayerA, run `/vx spawn` and confirm the player arrives at the configured spawn.
 - As an operator, create a public warp with `/vx warp set market`, then confirm `/vx warp list` includes it and `/vx warp market` works for PlayerA.
 - Restart the server and confirm spawn and warps remain saved in `locations.yml`.
