@@ -212,20 +212,32 @@ public final class PropertyManager {
         }
     }
 
-    public boolean buy(String id, UUID buyer) {
-        if (buyer == null || !data.contains(path(id)) || owner(id) != null) return false;
+    public boolean buy(String id, UUID buyer, String transactionId) {
+        if (id == null || buyer == null || transactionId == null || transactionId.isBlank()
+                || !data.contains(path(id)) || owner(id) != null) return false;
         data.set(path(id) + ".owner", buyer.toString());
+        data.set(path(id) + ".purchaseTransaction", transactionId);
         if (save()) return true;
         data.set(path(id) + ".owner", null);
+        data.set(path(id) + ".purchaseTransaction", null);
         return false;
+    }
+
+    public boolean isPurchaseTransactionComplete(String id, UUID buyer, String transactionId) {
+        return id != null && buyer != null && transactionId != null
+                && buyer.equals(owner(id))
+                && transactionId.equals(data.getString(path(id) + ".purchaseTransaction"));
     }
 
     public boolean setOwner(String id, UUID newOwner) {
         if (id == null || !data.contains(path(id))) return false;
         String oldOwner = data.getString(path(id) + ".owner");
+        String oldTransaction = data.getString(path(id) + ".purchaseTransaction");
         data.set(path(id) + ".owner", newOwner == null ? null : newOwner.toString());
+        data.set(path(id) + ".purchaseTransaction", null);
         if (save()) return true;
         data.set(path(id) + ".owner", oldOwner);
+        data.set(path(id) + ".purchaseTransaction", oldTransaction);
         return false;
     }
 
