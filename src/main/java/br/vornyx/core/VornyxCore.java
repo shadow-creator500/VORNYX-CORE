@@ -370,12 +370,18 @@ public final class VornyxCore extends JavaPlugin {
                 sender.sendMessage(PREFIX + ChatColor.GREEN + "Proteção removida.");
             }
             case "claiminfo" -> {
-                UUID owner = claims.owner(chunk);
-                if (owner == null) {
+                if (!claims.isClaimed(chunk)) {
                     sender.sendMessage(PREFIX + "Este lote está livre.");
                 } else {
-                    OfflinePlayer offline = Bukkit.getOfflinePlayer(owner);
-                    sender.sendMessage(PREFIX + "Dono: " + ChatColor.YELLOW + (offline.getName() == null ? owner : offline.getName()));
+                    UUID owner = claims.owner(chunk);
+                    if (owner == null) {
+                        sender.sendMessage(PREFIX + ChatColor.RED
+                                + "A proteção deste lote está com dados inválidos. Avise a administração.");
+                    } else {
+                        OfflinePlayer offline = Bukkit.getOfflinePlayer(owner);
+                        sender.sendMessage(PREFIX + "Dono: " + ChatColor.YELLOW
+                                + (offline.getName() == null ? owner : offline.getName()));
+                    }
                 }
             }
             default -> sender.sendMessage(PREFIX + "Comando inválido.");
