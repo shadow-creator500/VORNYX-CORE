@@ -3,6 +3,8 @@ package br.vornyx.core.economy;
 import br.vornyx.core.storage.AtomicYamlStorage;
 
 import org.bukkit.OfflinePlayer;
+import org.bukkit.configuration.ConfigurationSection;
+import br.vornyx.core.property.PropertyManager;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -89,6 +91,124 @@ public final class EconomyManager {
         data.set(senderKey, senderExisted ? oldSender : null);
         data.set(recipientKey, recipientExisted ? oldRecipient : null);
         return false;
+    }
+
+    public String beginPropertyPurchase(UUID buyer, String propertyId, double amount) {
+        if (buyer == null || propertyId == null || propertyId.isBlank() || !validAmount(amount)) {
+            return null;
+        }
+
+        BigDecimal price = money(amount);
+        BigDecimal balance = money(getBalance(buyer));
+        if (balance.compareTo(price) < 0) return null;
+
+        String transactionId = UUID.randomUUID().toString();
+        String balanceKey = buyer.toString();
+        String transactionPath = "pendingPurchases." + transactionId;
+        boolean balanceExisted = data.contains(balanceKey);
+        Object previousBalance = data.get(balanceKey);
+
+        data.set(balanceKey, balance.subtract(price).doubleValue());
+        ConfigurationSection transaction = data.createSection(transactionPath);
+        transaction.set("player", buyer.toString());
+        transaction.set("property", propertyId);
+        transaction.set("amount", price.doubleValue());
+
+        if (save()) return transactionId;
+
+        data.set(balanceKey, balanceExisted ? previousBalance : null);
+        data.set(transactionPath, null);
+        ConfigurationSection pending = data.getConfigurationSection("pendingPurchases");
+        if (pending != null && pending.getKeys(false).isEmpty()) data.set("pendingPurchases", null);
+        return null;
+    }
+
+    public boolean completePropertyPurchase(String transactionId) {
+        if (transactionId == null) return false;
+        String path = "pendingPurchases." + transactionId;
+        if (!data.contains(path)) return false;
+
+        Object previous = data.get(path);
+        data.set(path, null);
+        if (save()) return true;
+        data.set(path, previous);
+        return false;
+    }
+
+    public boolean rollbackPropertyPurchase(String transactionId) {
+        if (transactionId == null) return false;
+        String path = "pendingPurchases." + transactionId;
+        ConfigurationSection transaction = data.getConfigurationSection(path);
+        if (transaction == null) return false;
+
+        UUID buyer;
+        try {
+            buyer = UUID.fromString(transaction.getString("player", ""));
+        } catch (IllegalArgumentException exception) {
+            plugin.getLogger().severe("Invalid player UUID in pending purchase " + transactionId);
+            return false;
+        }
+
+        double amount = transaction.getDouble("amount", Double.NaN);
+        if (!validAmount(amount)) {
+            plugin.getLogger().severe("Invalid amount in pending purchase " + transactionId);
+            return false;
+        }
+
+        String balanceKey = buyer.toString();
+        boolean balanceExisted = data.contains(balanceKey);
+        Object previousBalance = data.get(balanceKey);
+        Object previousTransaction = transaction.getValues(true);
+        BigDecimal updated = money(getBalance(buyer)).add(money(amount));
+        if (updated.compareTo(BigDecimal.valueOf(Double.MAX_VALUE)) > 0) {
+            plugin.getLogger().severe("Refund overflow for pending purchase " + transactionId);
+            return false;
+        }
+
+        data.set(balanceKey, updated.doubleValue());
+        data.set(path, null);
+        if (save()) return true;
+
+        data.set(balanceKey, balanceExisted ? previousBalance : null);
+        data.createSection(path, (java.util.Map<String, Object>) previousTransaction);
+        return false;
+    }
+
+    public void recoverPropertyPurchases(PropertyManager properties) {
+        ConfigurationSection pending = data.getConfigurationSection("pendingPurchases");
+        if (pending == null) return;
+
+        for (String transactionId : new java.util.ArrayList<>(pending.getKeys(false))) {
+            ConfigurationSection transaction = data.getConfigurationSection("pendingPurchases." + transactionId);
+            if (transaction == null) continue;
+
+            UUID buyer;
+            try {
+                buyer = UUID.fromString(transaction.getString("player", ""));
+            } catch (IllegalArgumentException exception) {
+                plugin.getLogger().severe("Cannot recover purchase " + transactionId + ": invalid player UUID.");
+                continue;
+            }
+
+            String propertyId = transaction.getString("property");
+            if (propertyId == null || propertyId.isBlank()) {
+                plugin.getLogger().severe("Cannot recover purchase " + transactionId + ": missing property ID.");
+                continue;
+            }
+
+            UUID propertyOwner = properties.owner(propertyId);
+            boolean recovered = buyer.equals(propertyOwner)
+                    ? completePropertyPurchase(transactionId)
+                    : rollbackPropertyPurchase(transactionId);
+            if (!recovered) {
+                plugin.getLogger().severe("Could not recover pending property purchase " + transactionId
+                        + ". The transaction record was preserved for a later retry.");
+            } else if (buyer.equals(propertyOwner)) {
+                plugin.getLogger().info("Recovered completed property purchase " + propertyId + ".");
+            } else {
+                plugin.getLogger().warning("Refunded an incomplete property purchase " + propertyId + ".");
+            }
+        }
     }
 
     private BigDecimal money(double amount) {
