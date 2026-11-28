@@ -219,6 +219,10 @@ public final class PropertyManager {
         return data.getDouble(path(id) + ".price");
     }
 
+    public boolean hasOwnerRecord(String id) {
+        return id != null && data.contains(path(id) + ".owner");
+    }
+
     public UUID owner(String id) {
         String raw = data.getString(path(id) + ".owner");
         if (raw == null) return null;
@@ -231,7 +235,7 @@ public final class PropertyManager {
 
     public boolean buy(String id, UUID buyer, String transactionId) {
         if (id == null || buyer == null || transactionId == null || transactionId.isBlank()
-                || !data.contains(path(id)) || owner(id) != null) return false;
+                || !data.contains(path(id)) || hasOwnerRecord(id)) return false;
         data.set(path(id) + ".owner", buyer.toString());
         data.set(path(id) + ".purchaseTransaction", transactionId);
         if (save()) return true;
