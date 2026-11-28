@@ -37,7 +37,12 @@ public final class ClaimListener implements Listener {
     }
 
     private boolean deny(Player player, Location location) {
-        if (!protectedAt(location) || player.hasPermission("vornyx.admin")) return false;
+        if (location == null || location.getWorld() == null
+                || player.hasPermission("vornyx.admin")) return false;
+
+        java.util.UUID owner = claims.owner(location.getChunk());
+        if (owner == null || owner.equals(player.getUniqueId())) return false;
+
         player.sendMessage(PREFIX + ChatColor.RED + "Terreno protegido.");
         return true;
     }
