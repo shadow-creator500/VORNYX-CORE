@@ -55,13 +55,13 @@ public final class HomeManager {
     }
 
     public Location get(UUID uuid, String name) {
-        if (uuid == null || name == null) return null;
+        if (uuid == null || !validName(name)) return null;
         Location location = data.getLocation(uuid + "." + name);
         return location == null ? null : location.clone();
     }
 
     public boolean delete(UUID uuid, String name) {
-        if (uuid == null || name == null) return false;
+        if (uuid == null || !validName(name)) return false;
         String path = uuid + "." + name;
         if (!data.contains(path)) return false;
 
@@ -75,6 +75,10 @@ public final class HomeManager {
         if (save()) return true;
         data.set(path, previous);
         return false;
+    }
+
+    private boolean validName(String name) {
+        return name != null && name.matches("[a-zA-Z0-9_-]{1,16}");
     }
 
     private boolean save() {
