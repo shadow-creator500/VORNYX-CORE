@@ -32,7 +32,6 @@ import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerBucketEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerLeashEntityEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
 
 public final class ClaimListener implements Listener {
@@ -89,11 +88,6 @@ public final class ClaimListener implements Listener {
     @EventHandler
     public void onInteractEntity(PlayerInteractEntityEvent event) {
         if (deny(event.getPlayer(), event.getRightClicked().getLocation())) event.setCancelled(true);
-    }
-
-    @EventHandler
-    public void onLeash(PlayerLeashEntityEvent event) {
-        if (deny(event.getPlayer(), event.getEntity().getLocation())) event.setCancelled(true);
     }
 
     @EventHandler
