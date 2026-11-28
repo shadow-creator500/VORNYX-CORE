@@ -6,6 +6,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.UUID;
 
 public final class EconomyManager {
@@ -21,7 +23,10 @@ public final class EconomyManager {
     }
 
     public double getBalance(UUID uuid) {
-        return uuid == null ? 0.0 : data.getDouble(uuid.toString(), 0.0);
+        if (uuid == null) return 0.0;
+        double stored = data.getDouble(uuid.toString(), 0.0);
+        if (!Double.isFinite(stored) || stored < 0) return 0.0;
+        return BigDecimal.valueOf(stored).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 
     public double getBalance(OfflinePlayer player) {
@@ -29,12 +34,12 @@ public final class EconomyManager {
     }
 
     public boolean setBalance(UUID uuid, double amount) {
-        if (uuid == null || !Double.isFinite(amount) || amount < 0) return false;
+        if (uuid == null || !validNonNegativeAmount(amount)) return false;
 
         String key = uuid.toString();
         boolean existed = data.contains(key);
         Object previous = data.get(key);
-        data.set(key, amount);
+        data.set(key, money(amount).doubleValue());
 
         if (save()) return true;
         data.set(key, existed ? previous : null);
@@ -42,17 +47,18 @@ public final class EconomyManager {
     }
 
     public boolean deposit(UUID uuid, double amount) {
-        if (!validAmount(amount)) return false;
-        double updated = getBalance(uuid) + amount;
-        if (!Double.isFinite(updated)) return false;
-        return setBalance(uuid, updated);
+        if (uuid == null || !validAmount(amount)) return false;
+        BigDecimal updated = money(getBalance(uuid)).add(money(amount));
+        if (updated.compareTo(BigDecimal.valueOf(Double.MAX_VALUE)) > 0) return false;
+        return setBalance(uuid, updated.doubleValue());
     }
 
     public boolean withdraw(UUID uuid, double amount) {
-        if (!validAmount(amount)) return false;
-        double current = getBalance(uuid);
-        if (current < amount) return false;
-        return setBalance(uuid, current - amount);
+        if (uuid == null || !validAmount(amount)) return false;
+        BigDecimal current = money(getBalance(uuid));
+        BigDecimal requested = money(amount);
+        if (current.compareTo(requested) < 0) return false;
+        return setBalance(uuid, current.subtract(requested).doubleValue());
     }
 
     public boolean transfer(UUID sender, UUID recipient, double amount) {
@@ -60,9 +66,13 @@ public final class EconomyManager {
             return false;
         }
 
-        double senderBalance = getBalance(sender);
-        double recipientBalance = getBalance(recipient);
-        if (senderBalance < amount || !Double.isFinite(recipientBalance + amount)) return false;
+        BigDecimal senderBalance = money(getBalance(sender));
+        BigDecimal recipientBalance = money(getBalance(recipient));
+        BigDecimal transferAmount = money(amount);
+        if (senderBalance.compareTo(transferAmount) < 0) return false;
+
+        BigDecimal newRecipientBalance = recipientBalance.add(transferAmount);
+        if (newRecipientBalance.compareTo(BigDecimal.valueOf(Double.MAX_VALUE)) > 0) return false;
 
         String senderKey = sender.toString();
         String recipientKey = recipient.toString();
@@ -71,8 +81,8 @@ public final class EconomyManager {
         Object oldSender = data.get(senderKey);
         Object oldRecipient = data.get(recipientKey);
 
-        data.set(senderKey, senderBalance - amount);
-        data.set(recipientKey, recipientBalance + amount);
+        data.set(senderKey, senderBalance.subtract(transferAmount).doubleValue());
+        data.set(recipientKey, newRecipientBalance.doubleValue());
         if (save()) return true;
 
         data.set(senderKey, senderExisted ? oldSender : null);
@@ -80,8 +90,22 @@ public final class EconomyManager {
         return false;
     }
 
+    private BigDecimal money(double amount) {
+        return BigDecimal.valueOf(amount).setScale(2, RoundingMode.UNNECESSARY);
+    }
+
     private boolean validAmount(double amount) {
-        return Double.isFinite(amount) && amount > 0;
+        return amount > 0 && validNonNegativeAmount(amount);
+    }
+
+    private boolean validNonNegativeAmount(double amount) {
+        if (!Double.isFinite(amount) || amount < 0) return false;
+        try {
+            money(amount);
+            return true;
+        } catch (ArithmeticException exception) {
+            return false;
+        }
     }
 
     private boolean save() {
