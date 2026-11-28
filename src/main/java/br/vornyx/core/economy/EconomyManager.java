@@ -128,10 +128,12 @@ public final class EconomyManager {
         String path = "pendingPurchases." + transactionId;
         if (!data.contains(path)) return false;
 
-        Object previous = data.get(path);
+        ConfigurationSection transaction = data.getConfigurationSection(path);
+        if (transaction == null) return false;
+        java.util.Map<String, Object> previous = transaction.getValues(true);
         data.set(path, null);
         if (save()) return true;
-        data.set(path, previous);
+        data.createSection(path, previous);
         return false;
     }
 
@@ -197,7 +199,7 @@ public final class EconomyManager {
             }
 
             UUID propertyOwner = properties.owner(propertyId);
-            boolean recovered = buyer.equals(propertyOwner)
+            boolean recovered = propertyOwner != null
                     ? completePropertyPurchase(transactionId)
                     : rollbackPropertyPurchase(transactionId);
             if (!recovered) {
