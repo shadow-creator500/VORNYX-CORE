@@ -35,7 +35,7 @@ All administrator commands require `vornyx.admin` (default: server operators).
 - `/vx property owner <id> <player|none>` — assign or clear the house owner.
 - `/vx property remove <id>` — remove a house parcel.
 
-See [HOUSING.md](HOUSING.md) for the housing setup workflow and protection behavior.
+See [HOUSING.md](HOUSING.md) for the housing setup workflow and [TESTING.md](TESTING.md) for the live-server verification checklist.
 
 ## Persistence
 
