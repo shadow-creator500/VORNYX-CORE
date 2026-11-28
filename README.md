@@ -32,6 +32,7 @@ All administrator commands require `vornyx.admin` (default: server operators).
 
 - `/vx eco <give|take|set> <player> <amount>`
 - `/vx setspawn` — set the public spawn at the current position.
+- `/vx reload` — validate and reload `config.yml` safely.
 - `/vx warp set <name>` and `/vx warp remove <name>` — manage public warps.
 - Admins can use `/vx unclaim` while standing in a chunk to remove abandoned or invalid claims.
 - `/vx property pos1` and `/vx property pos2` — mark selection corners.
