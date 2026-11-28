@@ -18,46 +18,71 @@ public final class HomeManager {
 
     public HomeManager(JavaPlugin plugin) {
         this.plugin = plugin;
-        file = new File(plugin.getDataFolder(), "homes.yml");
+        this.file = new File(plugin.getDataFolder(), "homes.yml");
         if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
-        data = YamlConfiguration.loadConfiguration(file);
+        this.data = YamlConfiguration.loadConfiguration(file);
     }
 
     public List<String> list(UUID uuid) {
+        if (uuid == null) return new ArrayList<>();
         ConfigurationSection section = data.getConfigurationSection(uuid.toString());
         return section == null ? new ArrayList<>() : new ArrayList<>(section.getKeys(false));
     }
 
     public boolean set(UUID uuid, String name, Location location, int limit) {
-        if (!name.matches("[a-zA-Z0-9_-]{1,16}")) return false;
+        if (uuid == null || name == null || !name.matches("[a-zA-Z0-9_-]{1,16}")
+                || location == null || location.getWorld() == null || limit < 1) {
+            return false;
+        }
+
+        String path = uuid + "." + name;
         ConfigurationSection section = data.getConfigurationSection(uuid.toString());
-        if (section == null) section = data.createSection(uuid.toString());
-        if (!section.contains(name) && section.getKeys(false).size() >= limit) return false;
-        section.set(name, location);
-        save();
-        return true;
+        int currentCount = section == null ? 0 : section.getKeys(false).size();
+        boolean existed = data.contains(path);
+        if (!existed && currentCount >= limit) return false;
+
+        Object previous = data.get(path);
+        data.set(path, location.clone());
+        if (save()) return true;
+
+        data.set(path, existed ? previous : null);
+        ConfigurationSection rollbackSection = data.getConfigurationSection(uuid.toString());
+        if (rollbackSection != null && rollbackSection.getKeys(false).isEmpty()) {
+            data.set(uuid.toString(), null);
+        }
+        return false;
     }
 
     public Location get(UUID uuid, String name) {
-        return data.getLocation(uuid.toString() + "." + name);
+        if (uuid == null || name == null) return null;
+        Location location = data.getLocation(uuid + "." + name);
+        return location == null ? null : location.clone();
     }
 
     public boolean delete(UUID uuid, String name) {
-        if (!data.contains(uuid.toString() + "." + name)) return false;
-        data.set(uuid.toString() + "." + name, null);
-        if (data.getConfigurationSection(uuid.toString()) != null &&
-                data.getConfigurationSection(uuid.toString()).getKeys(false).isEmpty()) {
+        if (uuid == null || name == null) return false;
+        String path = uuid + "." + name;
+        if (!data.contains(path)) return false;
+
+        Object previous = data.get(path);
+        data.set(path, null);
+        ConfigurationSection section = data.getConfigurationSection(uuid.toString());
+        if (section != null && section.getKeys(false).isEmpty()) {
             data.set(uuid.toString(), null);
         }
-        save();
-        return true;
+
+        if (save()) return true;
+        data.set(path, previous);
+        return false;
     }
 
-    private void save() {
+    private boolean save() {
         try {
             data.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().severe("Could not save homes.yml: " + e.getMessage());
+            return true;
+        } catch (IOException exception) {
+            plugin.getLogger().severe("Could not save homes.yml: " + exception.getMessage());
+            return false;
         }
     }
 }
