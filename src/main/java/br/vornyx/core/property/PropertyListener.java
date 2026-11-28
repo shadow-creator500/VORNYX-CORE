@@ -4,6 +4,7 @@ import org.bukkit.ChatColor;
 
 import java.util.UUID;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
@@ -200,6 +201,8 @@ public final class PropertyListener implements Listener {
 
     @EventHandler
     public void onSpread(BlockSpreadEvent event) {
+        Material sourceType = event.getSource().getType();
+        if (sourceType != Material.FIRE && sourceType != Material.SOUL_FIRE) return;
         if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
     }
 
