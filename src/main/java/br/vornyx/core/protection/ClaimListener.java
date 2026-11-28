@@ -283,11 +283,13 @@ public final class ClaimListener implements Listener {
     }
 
     private boolean inventoryFlowProtected(Location source, Location destination) {
-        if (source == null || destination == null
-                || source.getWorld() == null || destination.getWorld() == null) return false;
-        boolean sourceClaimed = protectedAt(source);
-        boolean destinationClaimed = protectedAt(destination);
+        boolean sourceKnown = source != null && source.getWorld() != null;
+        boolean destinationKnown = destination != null && destination.getWorld() != null;
+        boolean sourceClaimed = sourceKnown && protectedAt(source);
+        boolean destinationClaimed = destinationKnown && protectedAt(destination);
+
         if (!sourceClaimed && !destinationClaimed) return false;
+        if (!sourceKnown || !destinationKnown) return true;
         if (!sourceClaimed || !destinationClaimed) return true;
 
         java.util.UUID sourceOwner = claims.owner(source.getChunk());
