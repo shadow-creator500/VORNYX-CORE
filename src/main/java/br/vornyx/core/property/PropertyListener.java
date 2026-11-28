@@ -157,7 +157,7 @@ public final class PropertyListener implements Listener {
 
     @EventHandler
     public void onEntityChangeBlock(EntityChangeBlockEvent event) {
-        if (properties.propertyAt(event.getBlock().getLocation()) != null) event.setCancelled(true);
+        if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
     }
 
     private boolean pistonTouchesProtected(Block piston, java.util.List<Block> moved, BlockFace direction) {
