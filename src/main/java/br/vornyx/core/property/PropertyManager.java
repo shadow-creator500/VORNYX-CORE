@@ -84,6 +84,22 @@ public final class PropertyManager {
             legacyProperties.add(propertyId);
         }
 
+        for (int i = 0; i < legacyProperties.size(); i++) {
+            ConfigurationSection firstProperty = data.getConfigurationSection(path(legacyProperties.get(i)));
+            if (firstProperty == null) return false;
+            for (int j = i + 1; j < legacyProperties.size(); j++) {
+                ConfigurationSection secondProperty = data.getConfigurationSection(path(legacyProperties.get(j)));
+                if (secondProperty == null) return false;
+                boolean overlaps = firstProperty.getInt("minX") <= secondProperty.getInt("maxX")
+                        && firstProperty.getInt("maxX") >= secondProperty.getInt("minX")
+                        && firstProperty.getInt("minY") <= secondProperty.getInt("maxY")
+                        && firstProperty.getInt("maxY") >= secondProperty.getInt("minY")
+                        && firstProperty.getInt("minZ") <= secondProperty.getInt("maxZ")
+                        && firstProperty.getInt("maxZ") >= secondProperty.getInt("minZ");
+                if (overlaps) return false;
+            }
+        }
+
         ConfigurationSection section = data.createSection(condoPath(id));
         section.set("type", type);
         section.set("world", world);
