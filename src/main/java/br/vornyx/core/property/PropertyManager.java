@@ -337,6 +337,34 @@ public final class PropertyManager {
         return null;
     }
 
+    public boolean intersectsArea(Location first, Location second) {
+        if (first == null || second == null || first.getWorld() == null
+                || !first.getWorld().equals(second.getWorld())) return true;
+
+        int minX = Math.min(first.getBlockX(), second.getBlockX());
+        int maxX = Math.max(first.getBlockX(), second.getBlockX());
+        int minZ = Math.min(first.getBlockZ(), second.getBlockZ());
+        int maxZ = Math.max(first.getBlockZ(), second.getBlockZ());
+        String world = first.getWorld().getName();
+
+        for (String id : condominiumIds()) {
+            ConfigurationSection section = data.getConfigurationSection(condoPath(id));
+            if (section != null && world.equals(section.getString("world"))
+                    && overlapsXZ(minX, maxX, minZ, maxZ,
+                    section.getInt("minX"), section.getInt("maxX"),
+                    section.getInt("minZ"), section.getInt("maxZ"))) return true;
+        }
+
+        for (String id : ids()) {
+            ConfigurationSection section = data.getConfigurationSection(path(id));
+            if (section != null && world.equals(section.getString("world"))
+                    && overlapsXZ(minX, maxX, minZ, maxZ,
+                    section.getInt("minX"), section.getInt("maxX"),
+                    section.getInt("minZ"), section.getInt("maxZ"))) return true;
+        }
+        return false;
+    }
+
     public boolean intersectsChunk(Chunk chunk) {
         if (chunk == null) return false;
         int minX = chunk.getX() << 4;
