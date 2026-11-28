@@ -250,8 +250,13 @@ public final class PropertyManager {
     }
 
     public boolean buy(String id, UUID buyer, String transactionId) {
-        if (id == null || buyer == null || transactionId == null || transactionId.isBlank()
+        if (!validId(id) || buyer == null || transactionId == null
                 || !data.contains(path(id)) || hasOwnerRecord(id)) return false;
+        try {
+            UUID.fromString(transactionId);
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
         data.set(path(id) + ".owner", buyer.toString());
         data.set(path(id) + ".purchaseTransaction", transactionId);
         if (save()) return true;
@@ -261,8 +266,13 @@ public final class PropertyManager {
     }
 
     public boolean isPurchaseTransactionComplete(String id, UUID buyer, String transactionId) {
-        return id != null && buyer != null && transactionId != null
-                && buyer.equals(owner(id))
+        if (!validId(id) || buyer == null || transactionId == null) return false;
+        try {
+            UUID.fromString(transactionId);
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
+        return buyer.equals(owner(id))
                 && transactionId.equals(data.getString(path(id) + ".purchaseTransaction"));
     }
 
