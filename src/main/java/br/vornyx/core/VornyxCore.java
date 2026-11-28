@@ -2,6 +2,8 @@ package br.vornyx.core;
 
 import br.vornyx.core.economy.EconomyManager;
 import br.vornyx.core.homes.HomeManager;
+import br.vornyx.core.protection.ClaimManager;
+import br.vornyx.core.protection.ClaimListener;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
@@ -14,18 +16,19 @@ public final class VornyxCore extends JavaPlugin {
     private static final String PREFIX = ChatColor.DARK_RED + "[VORNYX] " + ChatColor.GRAY;
     private EconomyManager economy;
     private HomeManager homes;
+    private ClaimManager claims;
 
     @Override
     public void onEnable() {
         economy = new EconomyManager(this);
         homes = new HomeManager(this);
+        claims = new ClaimManager(this);
+        Bukkit.getPluginManager().registerEvents(new ClaimListener(claims), this);
         getLogger().info("VORNYX-CORE enabled.");
     }
 
     @Override
-    public void onDisable() {
-        getLogger().info("VORNYX-CORE disabled.");
-    }
+    public void onDisable() { getLogger().info("VORNYX-CORE disabled."); }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -33,12 +36,18 @@ public final class VornyxCore extends JavaPlugin {
 
         if (args.length == 0) {
             sender.sendMessage(PREFIX + ChatColor.RED + "VORNYX-CORE " + ChatColor.WHITE + "v" + getPluginMeta().getVersion());
-            sender.sendMessage(ChatColor.GRAY + "/vornyx balance - ver saldo");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx balance - saldo");
             sender.sendMessage(ChatColor.GRAY + "/vornyx pay <jogador> <valor> - transferir");
             sender.sendMessage(ChatColor.GRAY + "/vornyx eco <give|take|set> <jogador> <valor> - admin");
             sender.sendMessage(ChatColor.GRAY + "/vornyx home <set|go|delete|list> - casas");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx claim - proteger chunk");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx unclaim - remover proteção");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx claiminfo - ver dono");
             return true;
         }
+
+        if (args[0].equalsIgnoreCase("claim") || args[0].equalsIgnoreCase("unclaim") || args[0].equalsIgnoreCase("claiminfo"))
+            return handleClaim(sender, args);
 
         if (args[0].equalsIgnoreCase("home")) return handleHome(sender, args);
 
@@ -121,6 +130,40 @@ public final class VornyxCore extends JavaPlugin {
         return true;
     }
 
+    private boolean handleClaim(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(PREFIX + "Este comando precisa ser usado por um jogador.");
+            return true;
+        }
+        var chunk = player.getLocation().getChunk();
+        switch (args[0].toLowerCase()) {
+            case "claim" -> {
+                int limit = player.hasPermission("vornyx.admin") ? 50 : 5;
+                if (!claims.claim(chunk, player.getUniqueId(), limit)) {
+                    sender.sendMessage(PREFIX + "Chunk já protegido ou limite de " + limit + " terrenos atingido.");
+                    return true;
+                }
+                sender.sendMessage(PREFIX + ChatColor.GREEN + "Chunk protegido! Limite: " + limit + ".");
+            }
+            case "unclaim" -> {
+                if (!claims.unclaim(chunk, player.getUniqueId())) {
+                    sender.sendMessage(PREFIX + "Você não é dono deste terreno.");
+                    return true;
+                }
+                sender.sendMessage(PREFIX + ChatColor.GREEN + "Proteção removida.");
+            }
+            case "claiminfo" -> {
+                var owner = claims.owner(chunk);
+                if (owner == null) sender.sendMessage(PREFIX + "Este chunk está livre.");
+                else {
+                    var offline = Bukkit.getOfflinePlayer(owner);
+                    sender.sendMessage(PREFIX + "Dono: " + ChatColor.YELLOW + offline.getName());
+                }
+            }
+        }
+        return true;
+    }
+
     private boolean handleHome(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage(PREFIX + "Esse sistema precisa ser usado por um jogador.");
@@ -178,18 +221,9 @@ public final class VornyxCore extends JavaPlugin {
     }
 
     private double parseAmount(String input) {
-        try {
-            return Double.parseDouble(input);
-        } catch (NumberFormatException ignored) {
-            return Double.NaN;
-        }
+        try { return Double.parseDouble(input); }
+        catch (NumberFormatException ignored) { return Double.NaN; }
     }
-
-    private boolean validAmount(double amount) {
-        return Double.isFinite(amount) && amount > 0;
-    }
-
-    private String format(double amount) {
-        return String.format(java.util.Locale.US, "%.2f", amount);
-    }
+    private boolean validAmount(double amount) { return Double.isFinite(amount) && amount > 0; }
+    private String format(double amount) { return String.format(java.util.Locale.US, "%.2f", amount); }
 }
