@@ -37,15 +37,16 @@ public final class ClaimListener implements Listener {
 
     private boolean protectedAt(Location location) {
         return location != null && location.getWorld() != null
-                && claims.owner(location.getChunk()) != null;
+                && claims.isClaimed(location.getChunk());
     }
 
     private boolean deny(Player player, Location location) {
         if (location == null || location.getWorld() == null
                 || player.hasPermission("vornyx.admin")) return false;
 
+        if (!claims.isClaimed(location.getChunk())) return false;
         java.util.UUID owner = claims.owner(location.getChunk());
-        if (owner == null || owner.equals(player.getUniqueId())) return false;
+        if (owner != null && owner.equals(player.getUniqueId())) return false;
 
         player.sendMessage(PREFIX + ChatColor.RED + "Terreno protegido.");
         return true;
@@ -130,10 +131,20 @@ public final class ClaimListener implements Listener {
         if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
     }
 
+    private boolean fluidCrossesClaim(Location from, Location to) {
+        boolean fromClaimed = protectedAt(from);
+        boolean toClaimed = protectedAt(to);
+        if (!fromClaimed && !toClaimed) return false;
+        if (!fromClaimed || !toClaimed) return true;
+
+        java.util.UUID fromOwner = claims.owner(from.getChunk());
+        java.util.UUID toOwner = claims.owner(to.getChunk());
+        return fromOwner == null || !fromOwner.equals(toOwner);
+    }
+
     @EventHandler
     public void onFluidFlow(BlockFromToEvent event) {
-        if (protectedAt(event.getBlock().getLocation())
-                || protectedAt(event.getToBlock().getLocation())) {
+        if (fluidCrossesClaim(event.getBlock().getLocation(), event.getToBlock().getLocation())) {
             event.setCancelled(true);
         }
     }
