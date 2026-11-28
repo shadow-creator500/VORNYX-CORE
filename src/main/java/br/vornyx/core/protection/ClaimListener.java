@@ -132,9 +132,11 @@ public final class ClaimListener implements Listener {
 
     @EventHandler
     public void onIgnite(BlockIgniteEvent event) {
-        if (protectedAt(event.getBlock().getLocation())) {
+        Location location = event.getBlock().getLocation();
+        if (event.getPlayer() != null) {
+            if (deny(event.getPlayer(), location)) event.setCancelled(true);
+        } else if (protectedAt(location)) {
             event.setCancelled(true);
-            if (event.getPlayer() != null) deny(event.getPlayer(), event.getBlock().getLocation());
         }
     }
 
