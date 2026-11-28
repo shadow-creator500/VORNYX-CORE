@@ -6,6 +6,7 @@ import br.vornyx.core.protection.ClaimManager;
 import br.vornyx.core.protection.ClaimListener;
 import br.vornyx.core.property.PropertyManager;
 import br.vornyx.core.property.PropertyListener;
+import br.vornyx.core.warps.WarpManager;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -32,6 +33,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
     private HomeManager homes;
     private ClaimManager claims;
     private PropertyManager properties;
+    private WarpManager warps;
 
     @Override
     public void onEnable() {
@@ -40,6 +42,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
         homes = new HomeManager(this);
         claims = new ClaimManager(this);
         properties = new PropertyManager(this);
+        warps = new WarpManager(this);
         economy.recoverPropertyPurchases(properties);
         Bukkit.getPluginManager().registerEvents(new PropertyListener(properties), this);
         Bukkit.getPluginManager().registerEvents(new ClaimListener(claims), this);
@@ -81,6 +84,9 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
             sender.sendMessage(PREFIX + ChatColor.RED + "VORNYX-CORE " + ChatColor.WHITE + "v" + getPluginMeta().getVersion());
             sender.sendMessage(ChatColor.GRAY + "/vornyx balance - ver saldo");
             sender.sendMessage(ChatColor.GRAY + "/vornyx daily - receber recompensa diária");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx spawn - voltar ao ponto inicial");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx warp <nome|list> - viajar para locais públicos");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx setspawn - definir o ponto inicial (admin)");
             sender.sendMessage(ChatColor.GRAY + "/vornyx pay <jogador> <valor> - transferir");
             sender.sendMessage(ChatColor.GRAY + "/vornyx eco <give|take|set> <jogador> <valor> - admin");
             sender.sendMessage(ChatColor.GRAY + "/vornyx home <set|go|delete|list> - casas");
@@ -99,6 +105,9 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
         }
 
         if (args[0].equalsIgnoreCase("daily")) return handleDaily(sender, args);
+        if (args[0].equalsIgnoreCase("spawn")) return handleSpawn(sender, args);
+        if (args[0].equalsIgnoreCase("setspawn")) return handleSetSpawn(sender, args);
+        if (args[0].equalsIgnoreCase("warp")) return handleWarp(sender, args);
         if (args[0].equalsIgnoreCase("home")) return handleHome(sender, args);
         if (args[0].equalsIgnoreCase("condo")) return handleCondo(sender, args);
         if (args[0].equalsIgnoreCase("property")) return handleProperty(sender, args);
@@ -184,6 +193,135 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
         return true;
     }
 
+    private boolean handleSpawn(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(PREFIX + "O teleporte para o spawn precisa ser usado por um jogador.");
+            return true;
+        }
+        if (args.length != 1) {
+            sender.sendMessage(PREFIX + "Uso: /vx spawn");
+            return true;
+        }
+
+        Location spawn = warps.getSpawn();
+        if (spawn == null || spawn.getWorld() == null) {
+            sender.sendMessage(PREFIX + "O spawn ainda não foi configurado pela administração.");
+            return true;
+        }
+        if (!canUseLocation(player, spawn)) {
+            sender.sendMessage(PREFIX + ChatColor.RED + "O ponto de spawn está em uma área protegida. Avise a administração.");
+            return true;
+        }
+        if (!player.teleport(spawn)) {
+            sender.sendMessage(PREFIX + "Não foi possível teleportar para o spawn.");
+            return true;
+        }
+        sender.sendMessage(PREFIX + ChatColor.GREEN + "Você voltou ao spawn do VORNYX.");
+        return true;
+    }
+
+    private boolean handleSetSpawn(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player) || !sender.hasPermission("vornyx.admin")) {
+            sender.sendMessage(PREFIX + ChatColor.RED + "Somente administradores jogadores podem definir o spawn.");
+            return true;
+        }
+        if (args.length != 1) {
+            sender.sendMessage(PREFIX + "Uso: /vx setspawn");
+            return true;
+        }
+        if (isProtectedLocation(player.getLocation())) {
+            sender.sendMessage(PREFIX + ChatColor.RED + "Defina o spawn em uma área pública, fora de terrenos protegidos.");
+            return true;
+        }
+        if (!warps.setSpawn(player.getLocation())) {
+            sender.sendMessage(PREFIX + ChatColor.RED + "Não foi possível salvar o spawn.");
+            return true;
+        }
+        sender.sendMessage(PREFIX + ChatColor.GREEN + "Spawn do VORNYX definido nesta posição.");
+        return true;
+    }
+
+    private boolean handleWarp(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(PREFIX + "Os warps precisam ser usados por um jogador.");
+            return true;
+        }
+        if (args.length == 1) {
+            sender.sendMessage(PREFIX + "Uso: /vx warp <nome|list|set|remove>");
+            return true;
+        }
+
+        String action = args[1].toLowerCase(Locale.ROOT);
+        if (action.equals("list")) {
+            if (args.length != 2) {
+                sender.sendMessage(PREFIX + "Uso: /vx warp list");
+                return true;
+            }
+            Set<String> available = warps.listWarps();
+            sender.sendMessage(PREFIX + (available.isEmpty()
+                    ? "Nenhum warp público cadastrado."
+                    : "Warps: " + String.join(", ", available)));
+            return true;
+        }
+
+        if (action.equals("set")) {
+            if (!player.hasPermission("vornyx.admin") || args.length != 3) {
+                sender.sendMessage(PREFIX + "Uso: /vx warp set <nome> (admin)");
+                return true;
+            }
+            if (isProtectedLocation(player.getLocation())) {
+                sender.sendMessage(PREFIX + ChatColor.RED + "Crie warps em uma área pública, fora de terrenos protegidos.");
+                return true;
+            }
+            if (!warps.setWarp(args[2], player.getLocation())) {
+                sender.sendMessage(PREFIX + ChatColor.RED + "Nome inválido/reservado ou falha ao salvar o warp.");
+                return true;
+            }
+            sender.sendMessage(PREFIX + ChatColor.GREEN + "Warp '" + args[2].toLowerCase(Locale.ROOT) + "' salvo.");
+            return true;
+        }
+
+        if (action.equals("remove")) {
+            if (!player.hasPermission("vornyx.admin") || args.length != 3) {
+                sender.sendMessage(PREFIX + "Uso: /vx warp remove <nome> (admin)");
+                return true;
+            }
+            if (!warps.removeWarp(args[2])) {
+                sender.sendMessage(PREFIX + "Warp inexistente ou falha ao salvar.");
+                return true;
+            }
+            sender.sendMessage(PREFIX + ChatColor.GREEN + "Warp removido.");
+            return true;
+        }
+
+        if (args.length != 2) {
+            sender.sendMessage(PREFIX + "Uso: /vx warp <nome>");
+            return true;
+        }
+        Location destination = warps.getWarp(args[1]);
+        if (destination == null || destination.getWorld() == null) {
+            sender.sendMessage(PREFIX + "Warp não encontrado ou mundo indisponível.");
+            return true;
+        }
+        if (!canUseLocation(player, destination)) {
+            sender.sendMessage(PREFIX + ChatColor.RED + "Esse warp está dentro de uma área protegida.");
+            return true;
+        }
+        if (!player.teleport(destination)) {
+            sender.sendMessage(PREFIX + "Não foi possível completar o teleporte.");
+            return true;
+        }
+        sender.sendMessage(PREFIX + ChatColor.GREEN + "Teleportado para '" + args[1] + "'.");
+        return true;
+    }
+
+    private boolean isProtectedLocation(Location location) {
+        return location == null || location.getWorld() == null
+                || claims.isClaimed(location.getChunk())
+                || properties.propertyAt(location) != null
+                || properties.condominiumAt(location) != null;
+    }
+
     private boolean handleDaily(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage(PREFIX + "A recompensa diária precisa ser resgatada por um jogador.");
@@ -238,10 +376,10 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
         boolean admin = sender.hasPermission("vornyx.admin");
         if (args.length == 1) {
             List<String> options = new ArrayList<>(List.of(
-                    "balance", "daily", "pay", "home", "claim", "unclaim", "claiminfo",
+                    "balance", "daily", "spawn", "warp", "pay", "home", "claim", "unclaim", "claiminfo",
                     "condo", "property"
             ));
-            if (admin) options.add("eco");
+            if (admin) options.addAll(List.of("eco", "setspawn"));
             return matching(options, args[0]);
         }
 
@@ -254,6 +392,18 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
             if (args.length == 2) return matching(List.of("give", "take", "set"), args[1]);
             if (args.length == 3) {
                 return matching(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[2]);
+            }
+        }
+
+        if (root.equals("warp")) {
+            if (args.length == 2) {
+                List<String> options = new ArrayList<>(warps.listWarps());
+                options.add("list");
+                if (admin) options.addAll(List.of("set", "remove"));
+                return matching(options, args[1]);
+            }
+            if (admin && args.length == 3 && args[1].equalsIgnoreCase("remove")) {
+                return matching(new ArrayList<>(warps.listWarps()), args[2]);
             }
         }
 
