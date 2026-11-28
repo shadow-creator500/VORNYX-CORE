@@ -133,7 +133,7 @@ public final class EconomyManager {
     }
 
     public String beginPropertyPurchase(UUID buyer, String propertyId, double amount) {
-        if (buyer == null || propertyId == null || propertyId.isBlank() || !validAmount(amount)) {
+        if (buyer == null || !validPropertyId(propertyId) || !validAmount(amount)) {
             return null;
         }
 
@@ -163,7 +163,7 @@ public final class EconomyManager {
     }
 
     public boolean completePropertyPurchase(String transactionId) {
-        if (transactionId == null) return false;
+        if (!validTransactionId(transactionId)) return false;
         String path = "pendingPurchases." + transactionId;
         if (!data.contains(path)) return false;
 
@@ -177,7 +177,7 @@ public final class EconomyManager {
     }
 
     public boolean rollbackPropertyPurchase(String transactionId) {
-        if (transactionId == null) return false;
+        if (!validTransactionId(transactionId)) return false;
         String path = "pendingPurchases." + transactionId;
         ConfigurationSection transaction = data.getConfigurationSection(path);
         if (transaction == null) return false;
@@ -220,6 +220,10 @@ public final class EconomyManager {
         if (pending == null) return;
 
         for (String transactionId : new java.util.ArrayList<>(pending.getKeys(false))) {
+            if (!validTransactionId(transactionId)) {
+                plugin.getLogger().severe("Ignoring malformed pending purchase ID: " + transactionId);
+                continue;
+            }
             ConfigurationSection transaction = data.getConfigurationSection("pendingPurchases." + transactionId);
             if (transaction == null) continue;
 
@@ -232,8 +236,8 @@ public final class EconomyManager {
             }
 
             String propertyId = transaction.getString("property");
-            if (propertyId == null || propertyId.isBlank()) {
-                plugin.getLogger().severe("Cannot recover purchase " + transactionId + ": missing property ID.");
+            if (!validPropertyId(propertyId)) {
+                plugin.getLogger().severe("Cannot recover purchase " + transactionId + ": invalid property ID.");
                 continue;
             }
 
@@ -251,6 +255,20 @@ public final class EconomyManager {
                 plugin.getLogger().warning("Refunded an incomplete property purchase " + propertyId + ".");
             }
         }
+    }
+
+    private boolean validTransactionId(String transactionId) {
+        if (transactionId == null) return false;
+        try {
+            UUID.fromString(transactionId);
+            return true;
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
+    }
+
+    private boolean validPropertyId(String propertyId) {
+        return propertyId != null && propertyId.matches("[a-zA-Z0-9_-]{1,32}");
     }
 
     private BigDecimal money(double amount) {
