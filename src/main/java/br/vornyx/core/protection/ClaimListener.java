@@ -4,7 +4,9 @@ import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockState;
 import org.bukkit.block.data.Directional;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
@@ -264,6 +266,17 @@ public final class ClaimListener implements Listener {
         }
     }
 
+    private Location inventoryLocation(Inventory inventory) {
+        if (inventory == null) return null;
+        Location location = inventory.getLocation();
+        if (location != null) return location;
+
+        InventoryHolder holder = inventory.getHolder();
+        if (holder instanceof Entity entity) return entity.getLocation();
+        if (holder instanceof BlockState blockState) return blockState.getLocation();
+        return null;
+    }
+
     private boolean inventoryFlowProtected(Location source, Location destination) {
         if (source == null || destination == null
                 || source.getWorld() == null || destination.getWorld() == null) return false;
@@ -279,15 +292,15 @@ public final class ClaimListener implements Listener {
 
     @EventHandler
     public void onInventoryMove(InventoryMoveItemEvent event) {
-        Location source = event.getSource().getLocation();
-        Location destination = event.getDestination().getLocation();
+        Location source = inventoryLocation(event.getSource());
+        Location destination = inventoryLocation(event.getDestination());
         if (inventoryFlowProtected(source, destination)) event.setCancelled(true);
     }
 
     @EventHandler
     public void onInventoryPickup(InventoryPickupItemEvent event) {
         Location source = event.getItem().getLocation();
-        Location destination = event.getInventory().getLocation();
+        Location destination = inventoryLocation(event.getInventory());
         if (inventoryFlowProtected(source, destination)) event.setCancelled(true);
     }
 
