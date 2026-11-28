@@ -11,6 +11,9 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 
 ## Economy
 
+- Join for the first time with PlayerA and confirm the configured starting balance is added exactly once. Rejoin and confirm it is not added again.
+- Run `/vx daily` and confirm the configured reward is added. Run it again immediately and confirm the cooldown message appears.
+- For faster cooldown testing, temporarily set `economy.daily-cooldown-seconds` to `60` in `config.yml`, restart, and confirm the reward becomes available again only after the cooldown; restore `86400` afterwards.
 - Run `/vx eco set PlayerA 100.00` as an operator, then `/vx balance` on PlayerA.
 - Run `/vx eco set PlayerA 0` and confirm the zero balance is accepted.
 - Give PlayerA 100.00 again and transfer 12.35 to PlayerB with `/vx pay PlayerB 12.35`.
