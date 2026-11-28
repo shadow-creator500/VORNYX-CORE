@@ -58,8 +58,9 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 - Drop an item inside a protected plot and confirm only its owner can pick it up.
 - Test pistons pushing or pulling blocks across a claim or housing boundary; crossing should be blocked.
 - Test a piston wholly inside one owned claim or one owned house; normal internal movement should still work.
-- Test fire spread, flowing liquids, mob block changes and explosions near protected regions.
-- Confirm normal liquid and hopper movement works inside one owned house or claim.
+- Confirm the owner can light a campfire inside their own protected area, while natural fire spread and block burning stay blocked.
+- Test flowing liquids, mob block changes and explosions near protected regions.
+- Confirm normal liquid, hopper movement and piston movement work inside one owned house or claim.
 - Test each case on the actual Paper server; a successful GitHub Actions build proves compilation only, not runtime behavior.
 
 ## Before launch
