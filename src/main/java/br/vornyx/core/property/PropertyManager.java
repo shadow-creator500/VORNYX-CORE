@@ -23,6 +23,8 @@ public final class PropertyManager {
     private final YamlConfiguration data;
     private final File file;
     private final Map<UUID, Location[]> selections = new HashMap<>();
+    private Set<String> cachedPropertyIds;
+    private Set<String> cachedCondominiumIds;
 
     public PropertyManager(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -93,7 +95,10 @@ public final class PropertyManager {
             data.set(path(propertyId) + ".condominium", id);
         }
 
-        if (save()) return true;
+        if (save()) {
+            cachedCondominiumIds = null;
+            return true;
+        }
         data.set(condoPath(id), null);
         for (String propertyId : legacyProperties) {
             data.set(path(propertyId) + ".condominium", null);
@@ -102,9 +107,12 @@ public final class PropertyManager {
     }
 
     public Set<String> condominiumIds() {
-        ConfigurationSection section = data.getConfigurationSection("condominiums");
-        if (section == null) return Collections.emptySet();
-        return new TreeSet<>(section.getKeys(false));
+        if (cachedCondominiumIds == null) {
+            ConfigurationSection section = data.getConfigurationSection("condominiums");
+            cachedCondominiumIds = section == null
+                    ? new TreeSet<>() : new TreeSet<>(section.getKeys(false));
+        }
+        return Collections.unmodifiableSet(cachedCondominiumIds);
     }
 
     public String condominiumType(String id) {
@@ -121,7 +129,10 @@ public final class PropertyManager {
         if (section == null) return false;
         Map<String, Object> snapshot = section.getValues(true);
         data.set(condoPath(id), null);
-        if (save()) return true;
+        if (save()) {
+            cachedCondominiumIds = null;
+            return true;
+        }
         data.createSection(condoPath(id), snapshot);
         return false;
     }
@@ -179,15 +190,21 @@ public final class PropertyManager {
         section.set("minZ", minZ);
         section.set("maxZ", maxZ);
 
-        if (save()) return true;
+        if (save()) {
+            cachedPropertyIds = null;
+            return true;
+        }
         data.set(path(id), null);
         return false;
     }
 
     public Set<String> ids() {
-        ConfigurationSection section = data.getConfigurationSection("properties");
-        if (section == null) return Collections.emptySet();
-        return new TreeSet<>(section.getKeys(false));
+        if (cachedPropertyIds == null) {
+            ConfigurationSection section = data.getConfigurationSection("properties");
+            cachedPropertyIds = section == null
+                    ? new TreeSet<>() : new TreeSet<>(section.getKeys(false));
+        }
+        return Collections.unmodifiableSet(cachedPropertyIds);
     }
 
     public String type(String id) {
@@ -247,7 +264,10 @@ public final class PropertyManager {
         if (old == null) return false;
         Map<String, Object> snapshot = old.getValues(true);
         data.set(path(id), null);
-        if (save()) return true;
+        if (save()) {
+            cachedPropertyIds = null;
+            return true;
+        }
         data.createSection(path(id), snapshot);
         return false;
     }
