@@ -357,8 +357,11 @@ public final class VornyxCore extends JavaPlugin {
                 sender.sendMessage(PREFIX + ChatColor.GREEN + "Seu lote gratuito de 16x16 foi protegido. Não é possível expandi-lo.");
             }
             case "unclaim" -> {
-                if (!claims.unclaim(chunk, player.getUniqueId())) {
-                    sender.sendMessage(PREFIX + "Você não é dono deste lote.");
+                boolean removed = player.hasPermission("vornyx.admin")
+                        ? claims.unclaim(chunk)
+                        : claims.unclaim(chunk, player.getUniqueId());
+                if (!removed) {
+                    sender.sendMessage(PREFIX + "Você não é dono deste lote ou não existe proteção neste chunk.");
                     return true;
                 }
                 sender.sendMessage(PREFIX + ChatColor.GREEN + "Proteção removida.");
