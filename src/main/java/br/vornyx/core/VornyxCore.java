@@ -525,6 +525,11 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
             return true;
         }
 
+        if (args.length != 1) {
+            sender.sendMessage(PREFIX + "Use /vx claim, /vx unclaim ou /vx claiminfo sem argumentos extras.");
+            return true;
+        }
+
         var chunk = player.getLocation().getChunk();
         if (args[0].equalsIgnoreCase("claim") && properties.intersectsChunk(chunk)) {
             sender.sendMessage(PREFIX + "Este espaço pertence a uma área de casas protegida.");
@@ -535,7 +540,8 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
             case "claim" -> {
                 int limit = player.hasPermission("vornyx.admin") ? 50 : FREE_PLOT_LIMIT;
                 if (!claims.claim(chunk, player.getUniqueId(), limit)) {
-                    sender.sendMessage(PREFIX + "Lote ocupado ou limite atingido. Cada jogador pode ter 1 lote gratuito fixo.");
+                    sender.sendMessage(PREFIX + "Lote ocupado ou limite atingido. Seu limite atual é "
+                            + limit + " lote(s) gratuito(s) fixo(s).");
                     return true;
                 }
                 sender.sendMessage(PREFIX + ChatColor.GREEN + "Seu lote gratuito de 16x16 foi protegido. Não é possível expandi-lo.");
