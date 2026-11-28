@@ -1,5 +1,7 @@
 package br.vornyx.core.economy;
 
+import br.vornyx.core.storage.AtomicYamlStorage;
+
 import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -109,12 +111,6 @@ public final class EconomyManager {
     }
 
     private boolean save() {
-        try {
-            data.save(file);
-            return true;
-        } catch (IOException exception) {
-            plugin.getLogger().severe("Could not save balances.yml: " + exception.getMessage());
-            return false;
-        }
+        return AtomicYamlStorage.save(plugin, data, file, "balances.yml");
     }
 }
