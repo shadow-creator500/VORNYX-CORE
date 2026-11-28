@@ -54,7 +54,8 @@ public final class SpawnProtectionListener implements Listener {
     }
 
     private boolean deny(Player player, Location location) {
-        if (player == null || player.hasPermission("vornyx.admin") || !protectedAt(location)) return false;
+        if (player == null || player.hasPermission("vornyx.admin")) return false;
+        if (!protectedAt(location) && !protectedAt(player.getLocation())) return false;
         player.sendMessage(PREFIX + "A área do spawn é protegida.");
         return true;
     }
@@ -147,7 +148,11 @@ public final class SpawnProtectionListener implements Listener {
         }
 
         if (attacker != null) {
-            if (deny(attacker, event.getEntity().getLocation())) event.setCancelled(true);
+            boolean protectedProjectile = event.getDamager() instanceof Projectile
+                    && protectedAt(event.getDamager().getLocation());
+            if (protectedProjectile || deny(attacker, event.getEntity().getLocation())) {
+                event.setCancelled(true);
+            }
         } else if (protectedAt(event.getEntity().getLocation())) {
             event.setCancelled(true);
         }
