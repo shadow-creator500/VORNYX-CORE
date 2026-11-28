@@ -77,7 +77,11 @@ public final class ClaimListener implements Listener {
 
     @EventHandler
     public void onBucket(PlayerBucketEvent event) {
-        if (deny(event.getPlayer(), event.getBlock().getLocation())) event.setCancelled(true);
+        Location clicked = event.getBlock().getLocation();
+        Location target = event.getBlock().getRelative(event.getBlockFace()).getLocation();
+        if (deny(event.getPlayer(), clicked) || deny(event.getPlayer(), target)) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler
