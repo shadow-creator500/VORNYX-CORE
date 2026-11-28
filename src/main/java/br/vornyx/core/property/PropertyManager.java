@@ -1,5 +1,7 @@
 package br.vornyx.core.property;
 
+import br.vornyx.core.storage.AtomicYamlStorage;
+
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
@@ -333,12 +335,6 @@ public final class PropertyManager {
     }
 
     private boolean save() {
-        try {
-            data.save(file);
-            return true;
-        } catch (IOException exception) {
-            plugin.getLogger().severe("Could not save properties.yml: " + exception.getMessage());
-            return false;
-        }
+        return AtomicYamlStorage.save(plugin, data, file, "properties.yml");
     }
 }
