@@ -41,6 +41,16 @@ The default values are:
 
 Edit the values in the hosting file manager while the server is stopped, then start the server again. Use no more than two decimal places for money.
 
+## Configure the public spawn and warps
+
+1. Choose a safe, public spawn location outside all free plots, houses and condominium regions.
+2. Stand there as an operator and run `/vx setspawn`.
+3. Create public destinations such as a market or arena with `/vx warp set market` and `/vx warp set arena`.
+4. Players can return with `/vx spawn`, list destinations with `/vx warp list`, and travel with `/vx warp market`.
+5. Remove a destination with `/vx warp remove market` (also available from the server console).
+
+The chunks containing public spawn/warp points cannot be claimed as free plots, and residential regions cannot be created over those points.
+
 ## Create the two housing condominiums
 
 An operator needs to stand at the selected corners and run:
