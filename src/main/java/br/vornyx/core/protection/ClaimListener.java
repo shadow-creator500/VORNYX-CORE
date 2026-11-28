@@ -2,6 +2,7 @@ package br.vornyx.core.protection;
 
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
@@ -175,6 +176,8 @@ public final class ClaimListener implements Listener {
 
     @EventHandler
     public void onSpread(BlockSpreadEvent event) {
+        Material sourceType = event.getSource().getType();
+        if (sourceType != Material.FIRE && sourceType != Material.SOUL_FIRE) return;
         if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
     }
 
