@@ -1,6 +1,7 @@
 package br.vornyx.core;
 
 import br.vornyx.core.economy.EconomyManager;
+import br.vornyx.core.homes.HomeManager;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
@@ -12,10 +13,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class VornyxCore extends JavaPlugin {
     private static final String PREFIX = ChatColor.DARK_RED + "[VORNYX] " + ChatColor.GRAY;
     private EconomyManager economy;
+    private HomeManager homes;
 
     @Override
     public void onEnable() {
         economy = new EconomyManager(this);
+        homes = new HomeManager(this);
         getLogger().info("VORNYX-CORE enabled.");
     }
 
@@ -33,8 +36,11 @@ public final class VornyxCore extends JavaPlugin {
             sender.sendMessage(ChatColor.GRAY + "/vornyx balance - ver saldo");
             sender.sendMessage(ChatColor.GRAY + "/vornyx pay <jogador> <valor> - transferir");
             sender.sendMessage(ChatColor.GRAY + "/vornyx eco <give|take|set> <jogador> <valor> - admin");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx home <set|go|delete|list> - casas");
             return true;
         }
+
+        if (args[0].equalsIgnoreCase("home")) return handleHome(sender, args);
 
         if (args[0].equalsIgnoreCase("balance") || args[0].equalsIgnoreCase("saldo")) {
             if (!(sender instanceof Player player)) {
@@ -112,6 +118,62 @@ public final class VornyxCore extends JavaPlugin {
         }
 
         sender.sendMessage(PREFIX + "Comando desconhecido. Use /vornyx.");
+        return true;
+    }
+
+    private boolean handleHome(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(PREFIX + "Esse sistema precisa ser usado por um jogador.");
+            return true;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(PREFIX + "Uso: /vornyx home <set|go|delete|list> [nome]");
+            return true;
+        }
+        String action = args[1].toLowerCase();
+        int limit = player.hasPermission("vornyx.admin") ? 10 : 3;
+        switch (action) {
+            case "set" -> {
+                if (args.length != 3) {
+                    sender.sendMessage(PREFIX + "Uso: /vornyx home set <nome>");
+                    return true;
+                }
+                if (!homes.set(player.getUniqueId(), args[2].toLowerCase(), player.getLocation(), limit)) {
+                    sender.sendMessage(PREFIX + "Nome inválido ou limite de casas atingido (" + limit + ").");
+                    return true;
+                }
+                sender.sendMessage(PREFIX + ChatColor.GREEN + "Casa '" + args[2] + "' salva!");
+            }
+            case "go" -> {
+                if (args.length != 3) {
+                    sender.sendMessage(PREFIX + "Uso: /vornyx home go <nome>");
+                    return true;
+                }
+                var location = homes.get(player.getUniqueId(), args[2].toLowerCase());
+                if (location == null || location.getWorld() == null) {
+                    sender.sendMessage(PREFIX + "Casa não encontrada ou mundo indisponível.");
+                    return true;
+                }
+                player.teleport(location);
+                sender.sendMessage(PREFIX + ChatColor.GREEN + "Você foi teleportado para '" + args[2] + "'.");
+            }
+            case "delete" -> {
+                if (args.length != 3) {
+                    sender.sendMessage(PREFIX + "Uso: /vornyx home delete <nome>");
+                    return true;
+                }
+                if (!homes.delete(player.getUniqueId(), args[2].toLowerCase())) {
+                    sender.sendMessage(PREFIX + "Casa não encontrada.");
+                    return true;
+                }
+                sender.sendMessage(PREFIX + "Casa removida.");
+            }
+            case "list" -> {
+                var list = homes.list(player.getUniqueId());
+                sender.sendMessage(PREFIX + (list.isEmpty() ? "Você não possui casas." : "Casas: " + String.join(", ", list)));
+            }
+            default -> sender.sendMessage(PREFIX + "Use set, go, delete ou list.");
+        }
         return true;
     }
 
