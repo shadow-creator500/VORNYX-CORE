@@ -8,6 +8,7 @@ import br.vornyx.core.property.PropertyManager;
 import br.vornyx.core.property.PropertyListener;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
