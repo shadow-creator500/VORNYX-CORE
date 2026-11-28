@@ -93,6 +93,45 @@ public final class EconomyManager {
         return false;
     }
 
+    public boolean hasAccount(UUID uuid) {
+        return uuid != null && data.contains(uuid.toString());
+    }
+
+    public long dailyCooldownRemaining(UUID uuid, long cooldownSeconds, long nowEpochSeconds) {
+        if (uuid == null || cooldownSeconds <= 0) return 0L;
+        long lastClaim = data.getLong("dailyClaims." + uuid, 0L);
+        if (lastClaim <= 0L) return 0L;
+
+        long nextClaim = lastClaim > Long.MAX_VALUE - cooldownSeconds
+                ? Long.MAX_VALUE : lastClaim + cooldownSeconds;
+        return nextClaim <= nowEpochSeconds ? 0L : nextClaim - nowEpochSeconds;
+    }
+
+    public boolean claimDaily(UUID uuid, double reward, long cooldownSeconds, long nowEpochSeconds) {
+        if (uuid == null || !validAmount(reward) || cooldownSeconds <= 0
+                || dailyCooldownRemaining(uuid, cooldownSeconds, nowEpochSeconds) > 0L) {
+            return false;
+        }
+
+        BigDecimal updated = money(getBalance(uuid)).add(money(reward));
+        if (updated.compareTo(BigDecimal.valueOf(Double.MAX_VALUE)) > 0) return false;
+
+        String balanceKey = uuid.toString();
+        String claimKey = "dailyClaims." + uuid;
+        boolean balanceExisted = data.contains(balanceKey);
+        boolean claimExisted = data.contains(claimKey);
+        Object previousBalance = data.get(balanceKey);
+        Object previousClaim = data.get(claimKey);
+
+        data.set(balanceKey, updated.doubleValue());
+        data.set(claimKey, nowEpochSeconds);
+        if (save()) return true;
+
+        data.set(balanceKey, balanceExisted ? previousBalance : null);
+        data.set(claimKey, claimExisted ? previousClaim : null);
+        return false;
+    }
+
     public String beginPropertyPurchase(UUID buyer, String propertyId, double amount) {
         if (buyer == null || propertyId == null || propertyId.isBlank() || !validAmount(amount)) {
             return null;
