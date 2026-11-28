@@ -18,6 +18,7 @@ import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
@@ -66,6 +67,14 @@ public final class ClaimListener implements Listener {
     public void onInteract(PlayerInteractEvent event) {
         if (event.getClickedBlock() != null
                 && deny(event.getPlayer(), event.getClickedBlock().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onPhysicalInteract(EntityInteractEvent event) {
+        if (event.getEntity() instanceof Player player
+                && deny(player, event.getBlock().getLocation())) {
             event.setCancelled(true);
         }
     }
