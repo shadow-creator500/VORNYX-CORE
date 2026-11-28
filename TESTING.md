@@ -50,9 +50,13 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 ## Protection boundaries
 
 - Test bucket placement both inside a protected area and from the adjacent outside block toward the protected area.
-- Test pistons pushing or pulling blocks across a claim or housing boundary.
+- Test pressure plates and tripwires inside a protected area with both the owner and another player.
+- Test hoppers moving items from inside to outside a claim/house, from outside to inside, and between two protected areas with different owners; cross-boundary movement should be blocked.
+- Drop an item inside a protected plot and confirm only its owner can pick it up.
+- Test pistons pushing or pulling blocks across a claim or housing boundary; crossing should be blocked.
+- Test a piston wholly inside one owned claim or one owned house; normal internal movement should still work.
 - Test fire spread, flowing liquids, mob block changes and explosions near protected regions.
-- Confirm normal liquid flow still works between blocks inside the same owned house.
+- Confirm normal liquid and hopper movement works inside one owned house or claim.
 - Test each case on the actual Paper server; a successful GitHub Actions build proves compilation only, not runtime behavior.
 
 ## Before launch
