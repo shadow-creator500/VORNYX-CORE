@@ -11,6 +11,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.inventory.Inventory;
@@ -65,17 +66,17 @@ public final class ClaimListener implements Listener {
         return true;
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         if (deny(event.getPlayer(), event.getBlock().getLocation())) event.setCancelled(true);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         if (deny(event.getPlayer(), event.getBlock().getLocation())) event.setCancelled(true);
     }
 
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMultiPlace(BlockMultiPlaceEvent event) {
         for (org.bukkit.block.BlockState state : event.getReplacedBlockStates()) {
             if (deny(event.getPlayer(), state.getLocation())) {
@@ -85,7 +86,7 @@ public final class ClaimListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getClickedBlock() != null
                 && deny(event.getPlayer(), event.getClickedBlock().getLocation())) {
@@ -93,7 +94,7 @@ public final class ClaimListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPhysicalInteract(EntityInteractEvent event) {
         if (event.getEntity() instanceof Player player
                 && deny(player, event.getBlock().getLocation())) {
@@ -101,17 +102,17 @@ public final class ClaimListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInteractEntity(PlayerInteractEntityEvent event) {
         if (deny(event.getPlayer(), event.getRightClicked().getLocation())) event.setCancelled(true);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onShear(PlayerShearEntityEvent event) {
         if (deny(event.getPlayer(), event.getEntity().getLocation())) event.setCancelled(true);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerPickupItem(EntityPickupItemEvent event) {
         if (event.getEntity() instanceof Player player
                 && deny(player, event.getItem().getLocation())) {
@@ -119,7 +120,7 @@ public final class ClaimListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBucket(PlayerBucketEvent event) {
         Location clicked = event.getBlock().getLocation();
         Location target = event.getBlock().getRelative(event.getBlockFace()).getLocation();
@@ -128,12 +129,12 @@ public final class ClaimListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onArmorStand(PlayerArmorStandManipulateEvent event) {
         if (deny(event.getPlayer(), event.getRightClicked().getLocation())) event.setCancelled(true);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onHangingBreak(HangingBreakByEntityEvent event) {
         if (event.getRemover() instanceof Player player
                 && deny(player, event.getEntity().getLocation())) {
@@ -141,12 +142,12 @@ public final class ClaimListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onHangingPlace(HangingPlaceEvent event) {
         if (deny(event.getPlayer(), event.getEntity().getLocation())) event.setCancelled(true);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onIgnite(BlockIgniteEvent event) {
         Location location = event.getBlock().getLocation();
         if (event.getPlayer() != null) {
@@ -156,7 +157,7 @@ public final class ClaimListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
         Player attacker = null;
         if (event.getDamager() instanceof Player player) {
@@ -173,12 +174,12 @@ public final class ClaimListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBurn(BlockBurnEvent event) {
         if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onSpread(BlockSpreadEvent event) {
         Material sourceType = event.getSource().getType();
         if (sourceType != Material.FIRE && sourceType != Material.SOUL_FIRE) return;
@@ -196,14 +197,14 @@ public final class ClaimListener implements Listener {
         return fromOwner == null || !fromOwner.equals(toOwner);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onFluidFlow(BlockFromToEvent event) {
         if (fluidCrossesClaim(event.getBlock().getLocation(), event.getToBlock().getLocation())) {
             event.setCancelled(true);
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityChangeBlock(EntityChangeBlockEvent event) {
         if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
     }
@@ -219,7 +220,7 @@ public final class ClaimListener implements Listener {
         return sourceOwner == null || !sourceOwner.equals(targetOwner);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDispense(BlockDispenseEvent event) {
         if (!(event.getBlock().getBlockData() instanceof Directional directional)) return;
         Location source = event.getBlock().getLocation();
@@ -259,14 +260,14 @@ public final class ClaimListener implements Listener {
         return false;
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPistonExtend(BlockPistonExtendEvent event) {
         if (pistonTouchesProtected(event.getBlock(), event.getBlocks(), event.getDirection())) {
             event.setCancelled(true);
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPistonRetract(BlockPistonRetractEvent event) {
         if (pistonTouchesProtected(event.getBlock(), event.getBlocks(), event.getDirection())) {
             event.setCancelled(true);
@@ -299,26 +300,26 @@ public final class ClaimListener implements Listener {
         return sourceOwner == null || !sourceOwner.equals(destinationOwner);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInventoryMove(InventoryMoveItemEvent event) {
         Location source = inventoryLocation(event.getSource());
         Location destination = inventoryLocation(event.getDestination());
         if (inventoryFlowProtected(source, destination)) event.setCancelled(true);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInventoryPickup(InventoryPickupItemEvent event) {
         Location source = event.getItem().getLocation();
         Location destination = inventoryLocation(event.getInventory());
         if (inventoryFlowProtected(source, destination)) event.setCancelled(true);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockExplosion(BlockExplodeEvent event) {
         event.blockList().removeIf(block -> protectedAt(block.getLocation()));
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityExplosion(EntityExplodeEvent event) {
         event.blockList().removeIf(block -> protectedAt(block.getLocation()));
     }
