@@ -23,6 +23,7 @@ import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
@@ -106,6 +107,15 @@ public final class PropertyListener implements Listener {
         if (attacker != null && protect(attacker, event.getEntity().getLocation())) {
             event.setCancelled(true);
             deny(attacker);
+        }
+    }
+
+    @EventHandler
+    public void onPlayerPickupItem(EntityPickupItemEvent event) {
+        if (event.getEntity() instanceof Player player
+                && protect(player, event.getItem().getLocation())) {
+            event.setCancelled(true);
+            deny(player);
         }
     }
 
