@@ -440,7 +440,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
         }
 
         var chunk = player.getLocation().getChunk();
-        if (properties.intersectsChunk(chunk)) {
+        if (args[0].equalsIgnoreCase("claim") && properties.intersectsChunk(chunk)) {
             sender.sendMessage(PREFIX + "Este espaço pertence a uma área de casas protegida.");
             return true;
         }
