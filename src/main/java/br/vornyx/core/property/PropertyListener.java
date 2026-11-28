@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Directional;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
@@ -13,6 +14,7 @@ import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
@@ -32,6 +34,8 @@ import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerBucketEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerLeashEntityEvent;
+import org.bukkit.event.player.PlayerShearEntityEvent;
 
 public final class PropertyListener implements Listener {
     private final PropertyManager properties;
@@ -108,6 +112,22 @@ public final class PropertyListener implements Listener {
         if (attacker != null && protect(attacker, event.getEntity().getLocation())) {
             event.setCancelled(true);
             deny(attacker);
+        }
+    }
+
+    @EventHandler
+    public void onLeash(PlayerLeashEntityEvent event) {
+        if (protect(event.getPlayer(), event.getEntity().getLocation())) {
+            event.setCancelled(true);
+            deny(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onShear(PlayerShearEntityEvent event) {
+        if (protect(event.getPlayer(), event.getEntity().getLocation())) {
+            event.setCancelled(true);
+            deny(event.getPlayer());
         }
     }
 
@@ -193,6 +213,22 @@ public final class PropertyListener implements Listener {
     @EventHandler
     public void onEntityChangeBlock(EntityChangeBlockEvent event) {
         if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
+    }
+
+    private boolean dispenserCrossesHousing(Location source, Location target) {
+        String sourceProperty = properties.propertyAt(source);
+        String targetProperty = properties.propertyAt(target);
+        if (sourceProperty != null && sourceProperty.equals(targetProperty)
+                && properties.owner(sourceProperty) != null) return false;
+        return protectedAt(source) || protectedAt(target);
+    }
+
+    @EventHandler
+    public void onDispense(BlockDispenseEvent event) {
+        if (!(event.getBlock().getBlockData() instanceof Directional directional)) return;
+        Location source = event.getBlock().getLocation();
+        Location target = event.getBlock().getRelative(directional.getFacing()).getLocation();
+        if (dispenserCrossesHousing(source, target)) event.setCancelled(true);
     }
 
     private boolean pistonTouchesProtected(Block piston, java.util.List<Block> moved, BlockFace direction) {
