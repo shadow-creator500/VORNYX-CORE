@@ -71,6 +71,18 @@ public final class WarpManager {
         return false;
     }
 
+    public boolean isSpawnProtected(Location location) {
+        Location spawn = getSpawn();
+        int radius = Math.max(0, plugin.getConfig().getInt("spawn.protection-radius", 32));
+        if (spawn == null || location == null || spawn.getWorld() == null
+                || location.getWorld() == null || !spawn.getWorld().equals(location.getWorld())) {
+            return false;
+        }
+        double dx = location.getX() - spawn.getX();
+        double dz = location.getZ() - spawn.getZ();
+        return dx * dx + dz * dz <= (double) radius * radius;
+    }
+
     public boolean intersectsArea(Location first, Location second) {
         if (first == null || second == null || first.getWorld() == null
                 || !first.getWorld().equals(second.getWorld())) return true;
@@ -81,7 +93,15 @@ public final class WarpManager {
         int maxZ = Math.max(first.getBlockZ(), second.getBlockZ());
 
         Location spawn = getSpawn();
-        if (insideArea(spawn, first.getWorld(), minX, maxX, minZ, maxZ)) return true;
+        int radius = Math.max(0, plugin.getConfig().getInt("spawn.protection-radius", 32));
+        if (spawn != null && spawn.getWorld() != null && spawn.getWorld().equals(first.getWorld())) {
+            double closestX = Math.max(minX, Math.min(spawn.getX(), maxX));
+            double closestZ = Math.max(minZ, Math.min(spawn.getZ(), maxZ));
+            double dx = spawn.getX() - closestX;
+            double dz = spawn.getZ() - closestZ;
+            if (dx * dx + dz * dz <= (double) radius * radius) return true;
+        }
+
         for (String name : listWarps()) {
             if (insideArea(getWarp(name), first.getWorld(), minX, maxX, minZ, maxZ)) return true;
         }
@@ -102,7 +122,18 @@ public final class WarpManager {
         if (chunk == null) return false;
 
         Location spawn = getSpawn();
-        if (sameChunk(spawn, chunk)) return true;
+        int radius = Math.max(0, plugin.getConfig().getInt("spawn.protection-radius", 32));
+        if (spawn != null && spawn.getWorld() != null && spawn.getWorld().equals(chunk.getWorld())) {
+            int minX = chunk.getX() << 4;
+            int maxX = minX + 15;
+            int minZ = chunk.getZ() << 4;
+            int maxZ = minZ + 15;
+            double closestX = Math.max(minX, Math.min(spawn.getX(), maxX));
+            double closestZ = Math.max(minZ, Math.min(spawn.getZ(), maxZ));
+            double dx = spawn.getX() - closestX;
+            double dz = spawn.getZ() - closestZ;
+            if (dx * dx + dz * dz <= (double) radius * radius) return true;
+        }
 
         for (String name : listWarps()) {
             if (sameChunk(getWarp(name), chunk)) return true;
