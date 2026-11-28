@@ -125,9 +125,13 @@ public final class PropertyListener implements Listener {
             attacker = player;
         }
 
-        if (attacker != null && protect(attacker, event.getEntity().getLocation())) {
+        if (attacker != null) {
+            if (protect(attacker, event.getEntity().getLocation())) {
+                event.setCancelled(true);
+                deny(attacker);
+            }
+        } else if (protectedAt(event.getEntity().getLocation())) {
             event.setCancelled(true);
-            deny(attacker);
         }
     }
 
