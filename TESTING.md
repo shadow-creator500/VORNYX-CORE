@@ -29,6 +29,7 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 - Restart the server and confirm spawn and warps remain saved in `locations.yml`.
 - Try to set a spawn/warp while standing in a free plot, paid house or condominium; the command should reject the protected location.
 - Change a saved warp destination into a protected area and confirm players cannot teleport into another player's property.
+- Try to create a condominium or house over an existing spawn/warp point; the region should be rejected.
 - Stand in the same chunk as the public spawn or a warp and try `/vx claim`; the claim should be rejected.
 - Remove a warp with `/vx warp remove market` and confirm it no longer appears in the list.
 
