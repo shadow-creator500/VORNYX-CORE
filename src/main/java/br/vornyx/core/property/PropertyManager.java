@@ -29,21 +29,90 @@ public final class PropertyManager {
     }
 
     public void setPos(UUID playerId, int position, Location location) {
-        if (position < 0 || position > 1 || location == null || location.getWorld() == null) return;
+        if (playerId == null || position < 0 || position > 1
+                || location == null || location.getWorld() == null) return;
         Location[] points = selections.computeIfAbsent(playerId, ignored -> new Location[2]);
         points[position] = location.clone();
     }
 
     public Location[] selection(UUID playerId) {
         Location[] points = selections.get(playerId);
-        return points == null ? null : points.clone();
+        if (points == null) return null;
+        return new Location[] {
+                points[0] == null ? null : points[0].clone(),
+                points[1] == null ? null : points[1].clone()
+        };
+    }
+
+    public boolean createCondominium(String id, String type, Location first, Location second) {
+        if (!validId(id) || !validType(type) || first == null || second == null
+                || first.getWorld() == null || !first.getWorld().equals(second.getWorld())
+                || data.contains(condoPath(id))) return false;
+
+        int minX = Math.min(first.getBlockX(), second.getBlockX());
+        int maxX = Math.max(first.getBlockX(), second.getBlockX());
+        int minZ = Math.min(first.getBlockZ(), second.getBlockZ());
+        int maxZ = Math.max(first.getBlockZ(), second.getBlockZ());
+        String world = first.getWorld().getName();
+
+        for (String otherId : condominiumIds()) {
+            ConfigurationSection other = data.getConfigurationSection(condoPath(otherId));
+            if (other != null && world.equals(other.getString("world"))
+                    && overlapsXZ(minX, maxX, minZ, maxZ,
+                    other.getInt("minX"), other.getInt("maxX"),
+                    other.getInt("minZ"), other.getInt("maxZ"))) return false;
+        }
+
+        for (String propertyId : ids()) {
+            ConfigurationSection property = data.getConfigurationSection(path(propertyId));
+            if (property != null && world.equals(property.getString("world"))
+                    && overlapsXZ(minX, maxX, minZ, maxZ,
+                    property.getInt("minX"), property.getInt("maxX"),
+                    property.getInt("minZ"), property.getInt("maxZ"))) return false;
+        }
+
+        ConfigurationSection section = data.createSection(condoPath(id));
+        section.set("type", type);
+        section.set("world", world);
+        section.set("minX", minX);
+        section.set("maxX", maxX);
+        section.set("minZ", minZ);
+        section.set("maxZ", maxZ);
+
+        if (save()) return true;
+        data.set(condoPath(id), null);
+        return false;
+    }
+
+    public Set<String> condominiumIds() {
+        ConfigurationSection section = data.getConfigurationSection("condominiums");
+        if (section == null) return Collections.emptySet();
+        return new TreeSet<>(section.getKeys(false));
+    }
+
+    public String condominiumType(String id) {
+        return data.getString(condoPath(id) + ".type", "");
+    }
+
+    public boolean removeCondominium(String id) {
+        if (id == null || !data.contains(condoPath(id))) return false;
+        for (String propertyId : ids()) {
+            if (id.equals(data.getString(path(propertyId) + ".condominium"))) return false;
+        }
+
+        ConfigurationSection section = data.getConfigurationSection(condoPath(id));
+        if (section == null) return false;
+        Map<String, Object> snapshot = section.getValues(true);
+        data.set(condoPath(id), null);
+        if (save()) return true;
+        data.createSection(condoPath(id), snapshot);
+        return false;
     }
 
     public boolean create(String id, String type, double price, Location first, Location second) {
-        if (!validId(id) || (!"popular".equals(type) && !"mansion".equals(type))
-                || !Double.isFinite(price) || price <= 0 || first == null || second == null
-                || first.getWorld() == null || !first.getWorld().equals(second.getWorld())
-                || data.contains(path(id))) {
+        if (!validId(id) || !validType(type) || !Double.isFinite(price) || price <= 0
+                || first == null || second == null || first.getWorld() == null
+                || !first.getWorld().equals(second.getWorld()) || data.contains(path(id))) {
             return false;
         }
 
@@ -53,12 +122,27 @@ public final class PropertyManager {
         int maxY = Math.max(first.getBlockY(), second.getBlockY());
         int minZ = Math.min(first.getBlockZ(), second.getBlockZ());
         int maxZ = Math.max(first.getBlockZ(), second.getBlockZ());
+        String world = first.getWorld().getName();
+
+        String containingCondominium = null;
+        for (String condoId : condominiumIds()) {
+            ConfigurationSection condo = data.getConfigurationSection(condoPath(condoId));
+            if (condo == null || !type.equals(condo.getString("type"))
+                    || !world.equals(condo.getString("world"))) continue;
+
+            boolean contained = minX >= condo.getInt("minX") && maxX <= condo.getInt("maxX")
+                    && minZ >= condo.getInt("minZ") && maxZ <= condo.getInt("maxZ");
+            if (contained) {
+                if (containingCondominium != null) return false;
+                containingCondominium = condoId;
+            }
+        }
+        if (containingCondominium == null) return false;
 
         for (String otherId : ids()) {
             ConfigurationSection other = data.getConfigurationSection(path(otherId));
             if (other == null) continue;
-            String otherWorld = other.getString("world");
-            if (first.getWorld().getName().equals(otherWorld)
+            if (world.equals(other.getString("world"))
                     && minX <= other.getInt("maxX") && maxX >= other.getInt("minX")
                     && minY <= other.getInt("maxY") && maxY >= other.getInt("minY")
                     && minZ <= other.getInt("maxZ") && maxZ >= other.getInt("minZ")) {
@@ -69,7 +153,8 @@ public final class PropertyManager {
         ConfigurationSection section = data.createSection(path(id));
         section.set("type", type);
         section.set("price", price);
-        section.set("world", first.getWorld().getName());
+        section.set("world", world);
+        section.set("condominium", containingCondominium);
         section.set("minX", minX);
         section.set("maxX", maxX);
         section.set("minY", minY);
@@ -90,6 +175,10 @@ public final class PropertyManager {
 
     public String type(String id) {
         return data.getString(path(id) + ".type", "");
+    }
+
+    public String condominium(String id) {
+        return data.getString(path(id) + ".condominium", "sem-condominio");
     }
 
     public double price(String id) {
@@ -115,7 +204,7 @@ public final class PropertyManager {
     }
 
     public boolean setOwner(String id, UUID newOwner) {
-        if (!data.contains(path(id))) return false;
+        if (id == null || !data.contains(path(id))) return false;
         String oldOwner = data.getString(path(id) + ".owner");
         data.set(path(id) + ".owner", newOwner == null ? null : newOwner.toString());
         if (save()) return true;
@@ -124,7 +213,7 @@ public final class PropertyManager {
     }
 
     public boolean remove(String id) {
-        if (!data.contains(path(id))) return false;
+        if (id == null || !data.contains(path(id))) return false;
         ConfigurationSection old = data.getConfigurationSection(path(id));
         if (old == null) return false;
         Map<String, Object> snapshot = old.getValues(true);
@@ -155,6 +244,20 @@ public final class PropertyManager {
         return null;
     }
 
+    public String condominiumAt(Location location) {
+        if (location == null || location.getWorld() == null) return null;
+        int x = location.getBlockX();
+        int z = location.getBlockZ();
+        String world = location.getWorld().getName();
+        for (String id : condominiumIds()) {
+            ConfigurationSection section = data.getConfigurationSection(condoPath(id));
+            if (section == null || !world.equals(section.getString("world"))) continue;
+            if (x >= section.getInt("minX") && x <= section.getInt("maxX")
+                    && z >= section.getInt("minZ") && z <= section.getInt("maxZ")) return id;
+        }
+        return null;
+    }
+
     public boolean intersectsChunk(Chunk chunk) {
         if (chunk == null) return false;
         int minX = chunk.getX() << 4;
@@ -163,30 +266,54 @@ public final class PropertyManager {
         int maxZ = minZ + 15;
         String worldName = chunk.getWorld().getName();
 
+        for (String id : condominiumIds()) {
+            ConfigurationSection section = data.getConfigurationSection(condoPath(id));
+            if (section != null && worldName.equals(section.getString("world"))
+                    && overlapsXZ(minX, maxX, minZ, maxZ,
+                    section.getInt("minX"), section.getInt("maxX"),
+                    section.getInt("minZ"), section.getInt("maxZ"))) return true;
+        }
+
         for (String id : ids()) {
             ConfigurationSection section = data.getConfigurationSection(path(id));
-            if (section == null || !worldName.equals(section.getString("world"))) continue;
-            if (minX <= section.getInt("maxX") && maxX >= section.getInt("minX")
-                    && minZ <= section.getInt("maxZ") && maxZ >= section.getInt("minZ")) {
-                return true;
-            }
+            if (section != null && worldName.equals(section.getString("world"))
+                    && overlapsXZ(minX, maxX, minZ, maxZ,
+                    section.getInt("minX"), section.getInt("maxX"),
+                    section.getInt("minZ"), section.getInt("maxZ"))) return true;
         }
         return false;
     }
 
     public boolean allowed(UUID playerId, Location location) {
-        String id = propertyAt(location);
-        if (id == null) return true;
-        UUID propertyOwner = owner(id);
-        return propertyOwner != null && propertyOwner.equals(playerId);
+        if (playerId == null || location == null || location.getWorld() == null) return false;
+        String propertyId = propertyAt(location);
+        if (propertyId != null) {
+            UUID propertyOwner = owner(propertyId);
+            return propertyOwner != null && propertyOwner.equals(playerId);
+        }
+        return condominiumAt(location) == null;
+    }
+
+    private boolean overlapsXZ(int minX, int maxX, int minZ, int maxZ,
+                               int otherMinX, int otherMaxX, int otherMinZ, int otherMaxZ) {
+        return minX <= otherMaxX && maxX >= otherMinX
+                && minZ <= otherMaxZ && maxZ >= otherMinZ;
     }
 
     private boolean validId(String id) {
         return id != null && id.matches("[a-zA-Z0-9_-]{1,32}");
     }
 
+    private boolean validType(String type) {
+        return "popular".equals(type) || "mansion".equals(type);
+    }
+
     private String path(String id) {
         return "properties." + id;
+    }
+
+    private String condoPath(String id) {
+        return "condominiums." + id;
     }
 
     private boolean save() {
