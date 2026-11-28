@@ -243,11 +243,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
     }
 
     private boolean handleWarp(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(PREFIX + "Os warps precisam ser usados por um jogador.");
-            return true;
-        }
-        if (args.length == 1) {
+        if (args.length < 2) {
             sender.sendMessage(PREFIX + "Uso: /vx warp <nome|list|set|remove>");
             return true;
         }
@@ -265,9 +261,26 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
             return true;
         }
 
+        if (action.equals("remove")) {
+            if (!sender.hasPermission("vornyx.admin") || args.length != 3) {
+                sender.sendMessage(PREFIX + "Uso: /vx warp remove <nome> (admin)");
+                return true;
+            }
+            if (!warps.removeWarp(args[2])) {
+                sender.sendMessage(PREFIX + "Warp inexistente ou falha ao salvar.");
+                return true;
+            }
+            sender.sendMessage(PREFIX + ChatColor.GREEN + "Warp removido.");
+            return true;
+        }
+
         if (action.equals("set")) {
-            if (!player.hasPermission("vornyx.admin") || args.length != 3) {
+            if (!sender.hasPermission("vornyx.admin") || args.length != 3) {
                 sender.sendMessage(PREFIX + "Uso: /vx warp set <nome> (admin)");
+                return true;
+            }
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(PREFIX + "Um jogador administrador precisa estar na posição do novo warp.");
                 return true;
             }
             if (isProtectedLocation(player.getLocation())) {
@@ -282,23 +295,15 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
             return true;
         }
 
-        if (action.equals("remove")) {
-            if (!player.hasPermission("vornyx.admin") || args.length != 3) {
-                sender.sendMessage(PREFIX + "Uso: /vx warp remove <nome> (admin)");
-                return true;
-            }
-            if (!warps.removeWarp(args[2])) {
-                sender.sendMessage(PREFIX + "Warp inexistente ou falha ao salvar.");
-                return true;
-            }
-            sender.sendMessage(PREFIX + ChatColor.GREEN + "Warp removido.");
-            return true;
-        }
-
         if (args.length != 2) {
             sender.sendMessage(PREFIX + "Uso: /vx warp <nome>");
             return true;
         }
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(PREFIX + "O teleporte para um warp precisa ser usado por um jogador.");
+            return true;
+        }
+
         Location destination = warps.getWarp(args[1]);
         if (destination == null || destination.getWorld() == null) {
             sender.sendMessage(PREFIX + "Warp não encontrado ou mundo indisponível.");
