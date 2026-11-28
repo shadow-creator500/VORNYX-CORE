@@ -307,14 +307,20 @@ public final class PropertyListener implements Listener {
     }
 
     private boolean inventoryFlowProtected(Location source, Location destination) {
-        if (source == null || destination == null
-                || source.getWorld() == null || destination.getWorld() == null) return false;
+        boolean sourceKnown = source != null && source.getWorld() != null;
+        boolean destinationKnown = destination != null && destination.getWorld() != null;
+        boolean sourceProtected = sourceKnown && protectedAt(source);
+        boolean destinationProtected = destinationKnown && protectedAt(destination);
+
+        if (!sourceProtected && !destinationProtected) return false;
+        if (!sourceKnown || !destinationKnown) return true;
+
         String sourceProperty = properties.propertyAt(source);
         String destinationProperty = properties.propertyAt(destination);
         if (sourceProperty != null && sourceProperty.equals(destinationProperty)) {
             return properties.owner(sourceProperty) == null;
         }
-        return protectedAt(source) || protectedAt(destination);
+        return true;
     }
 
     @EventHandler
