@@ -71,6 +71,33 @@ public final class WarpManager {
         return false;
     }
 
+    public boolean intersectsArea(Location first, Location second) {
+        if (first == null || second == null || first.getWorld() == null
+                || !first.getWorld().equals(second.getWorld())) return true;
+
+        int minX = Math.min(first.getBlockX(), second.getBlockX());
+        int maxX = Math.max(first.getBlockX(), second.getBlockX());
+        int minZ = Math.min(first.getBlockZ(), second.getBlockZ());
+        int maxZ = Math.max(first.getBlockZ(), second.getBlockZ());
+
+        Location spawn = getSpawn();
+        if (insideArea(spawn, first.getWorld(), minX, maxX, minZ, maxZ)) return true;
+        for (String name : listWarps()) {
+            if (insideArea(getWarp(name), first.getWorld(), minX, maxX, minZ, maxZ)) return true;
+        }
+        return false;
+    }
+
+    private boolean insideArea(Location location, org.bukkit.World world,
+                               int minX, int maxX, int minZ, int maxZ) {
+        if (location == null || location.getWorld() == null || !location.getWorld().equals(world)) {
+            return false;
+        }
+        int x = location.getBlockX();
+        int z = location.getBlockZ();
+        return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+    }
+
     public boolean intersectsChunk(Chunk chunk) {
         if (chunk == null) return false;
 
