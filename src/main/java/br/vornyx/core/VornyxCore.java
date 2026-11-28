@@ -139,7 +139,15 @@ public final class VornyxCore extends JavaPlugin {
 
     private boolean handleProperty(CommandSender sender, String[] args) {
         if (args.length < 2) { sender.sendMessage(PREFIX + "/vx property <pos1|pos2|create|list|buy|owner|remove>"); return true; }
-        if (args[1].equalsIgnoreCase("remove")) {\n            if(!sender.hasPermission("vornyx.admin")||args.length!=3){sender.sendMessage(PREFIX+"Uso: /vx property remove <id> (admin)");return true;}\n            if(!properties.remove(args[2]))sender.sendMessage(PREFIX+"Propriedade não encontrada.");else sender.sendMessage(PREFIX+ChatColor.GREEN+"Propriedade removida.");return true;\n        }\n        if(args[1].equalsIgnoreCase("owner")) {\n            if(!sender.hasPermission("vornyx.admin")||args.length!=4){sender.sendMessage(PREFIX+"Uso: /vx property owner <id> <jogador|none>");return true;}\n            OfflinePlayer target=Bukkit.getOfflinePlayer(args[3]);UUID owner=args[3].equalsIgnoreCase("none")?null:target.getUniqueId();if(!properties.setOwner(args[2],owner)){sender.sendMessage(PREFIX+"Propriedade não encontrada.");return true;}sender.sendMessage(PREFIX+ChatColor.GREEN+"Proprietário atualizado.");return true;\n        }\n        if (args[1].equalsIgnoreCase("list")) {
+        if (args[1].equalsIgnoreCase("remove")) {
+            if(!sender.hasPermission("vornyx.admin")||args.length!=3){sender.sendMessage(PREFIX+"Uso: /vx property remove <id> (admin)");return true;}
+            if(!properties.remove(args[2]))sender.sendMessage(PREFIX+"Propriedade não encontrada.");else sender.sendMessage(PREFIX+ChatColor.GREEN+"Propriedade removida.");return true;
+        }
+        if(args[1].equalsIgnoreCase("owner")) {
+            if(!sender.hasPermission("vornyx.admin")||args.length!=4){sender.sendMessage(PREFIX+"Uso: /vx property owner <id> <jogador|none>");return true;}
+            OfflinePlayer target=Bukkit.getOfflinePlayer(args[3]);UUID owner=args[3].equalsIgnoreCase("none")?null:target.getUniqueId();if(!properties.setOwner(args[2],owner)){sender.sendMessage(PREFIX+"Propriedade não encontrada.");return true;}sender.sendMessage(PREFIX+ChatColor.GREEN+"Proprietário atualizado.");return true;
+        }
+        if (args[1].equalsIgnoreCase("list")) {
             for (String id : properties.ids()) { UUID owner=properties.owner(id); sender.sendMessage(ChatColor.YELLOW+id+ChatColor.GRAY+" ("+properties.type(id)+") "+format(properties.price(id))+" - "+(owner==null?"disponível":"vendida")); }
             return true;
         }
