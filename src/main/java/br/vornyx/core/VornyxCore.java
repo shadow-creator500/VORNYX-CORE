@@ -527,6 +527,10 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
             sender.sendMessage(PREFIX + ChatColor.RED + "A área do condomínio cruza um lote gratuito protegido.");
             return true;
         }
+        if (warps.intersectsArea(selection[0], selection[1])) {
+            sender.sendMessage(PREFIX + ChatColor.RED + "A área do condomínio cruza o spawn ou um warp público.");
+            return true;
+        }
         if (!properties.createCondominium(args[2], type, selection[0], selection[1])) {
             sender.sendMessage(PREFIX + ChatColor.RED + "ID inválido, área sobreposta ou falha ao salvar.");
             return true;
@@ -617,6 +621,10 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
             }
             if (claims.intersects(selection[0], selection[1])) {
                 sender.sendMessage(PREFIX + ChatColor.RED + "A região cruza um lote gratuito já protegido.");
+                return true;
+            }
+            if (warps.intersectsArea(selection[0], selection[1])) {
+                sender.sendMessage(PREFIX + ChatColor.RED + "A região cruza o spawn ou um warp público.");
                 return true;
             }
             if (!properties.create(args[2], type, price, selection[0], selection[1])) {
