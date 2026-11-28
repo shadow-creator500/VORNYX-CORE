@@ -40,7 +40,7 @@ The default values are:
 - `economy.daily-cooldown-seconds: 86400` — 24 hours between claims.
 - `spawn.protection-radius: 32` — protected circular area, in blocks, around the public spawn.
 
-Edit the values in the hosting file manager while the server is stopped, then start the server again. Use no more than two decimal places for money.
+Edit the values in the hosting file manager, then use `/vx reload` as an operator to validate and apply them without restarting. If the new spawn radius overlaps an existing plot or property, the reload is rejected. Use no more than two decimal places for money.
 
 ## Configure the public spawn and warps
 
