@@ -1,6 +1,7 @@
 package br.vornyx.core.warps;
 
 import br.vornyx.core.storage.AtomicYamlStorage;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -68,6 +69,25 @@ public final class WarpManager {
 
         data.set(path, previous);
         return false;
+    }
+
+    public boolean intersectsChunk(Chunk chunk) {
+        if (chunk == null) return false;
+
+        Location spawn = getSpawn();
+        if (sameChunk(spawn, chunk)) return true;
+
+        for (String name : listWarps()) {
+            if (sameChunk(getWarp(name), chunk)) return true;
+        }
+        return false;
+    }
+
+    private boolean sameChunk(Location location, Chunk chunk) {
+        return location != null && location.getWorld() != null
+                && location.getWorld().equals(chunk.getWorld())
+                && location.getBlockX() >> 4 == chunk.getX()
+                && location.getBlockZ() >> 4 == chunk.getZ();
     }
 
     public Set<String> listWarps() {
