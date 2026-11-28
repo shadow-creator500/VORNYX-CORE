@@ -198,14 +198,15 @@ public final class EconomyManager {
                 continue;
             }
 
-            UUID propertyOwner = properties.owner(propertyId);
-            boolean recovered = propertyOwner != null
+            boolean purchaseSaved = properties.isPurchaseTransactionComplete(
+                    propertyId, buyer, transactionId);
+            boolean recovered = purchaseSaved
                     ? completePropertyPurchase(transactionId)
                     : rollbackPropertyPurchase(transactionId);
             if (!recovered) {
                 plugin.getLogger().severe("Could not recover pending property purchase " + transactionId
                         + ". The transaction record was preserved for a later retry.");
-            } else if (buyer.equals(propertyOwner)) {
+            } else if (purchaseSaved) {
                 plugin.getLogger().info("Recovered completed property purchase " + propertyId + ".");
             } else {
                 plugin.getLogger().warning("Refunded an incomplete property purchase " + propertyId + ".");
