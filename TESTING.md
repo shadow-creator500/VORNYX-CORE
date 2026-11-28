@@ -23,6 +23,7 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 
 ## Configuration reload
 
+- Put an invalid daily reward, cooldown or spawn radius in `config.yml`, restart the server, and confirm the startup validator restores safe defaults and logs a warning.
 - Change `economy.daily-reward` to a valid value and run `/vx reload`; confirm the new amount is used by `/vx daily`.
 - Set the spawn radius to a negative number or above 256, reload, and confirm the invalid configuration is rejected.
 - Increase the spawn radius so it would overlap a claim/property, reload, and confirm the reload is rejected without changing the active radius.
