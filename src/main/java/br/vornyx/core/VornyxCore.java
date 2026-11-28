@@ -7,6 +7,7 @@ import br.vornyx.core.protection.ClaimListener;
 import br.vornyx.core.property.PropertyManager;
 import br.vornyx.core.property.PropertyListener;
 import br.vornyx.core.warps.WarpManager;
+import br.vornyx.core.warps.SpawnProtectionListener;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -47,6 +48,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
         economy.recoverPropertyPurchases(properties);
         Bukkit.getPluginManager().registerEvents(new PropertyListener(properties), this);
         Bukkit.getPluginManager().registerEvents(new ClaimListener(claims), this);
+        Bukkit.getPluginManager().registerEvents(new SpawnProtectionListener(warps), this);
         Bukkit.getPluginManager().registerEvents(this, this);
         if (getCommand("vornyx") != null) getCommand("vornyx").setTabCompleter(this);
         getLogger().info("VORNYX-CORE enabled.");
