@@ -8,3 +8,7 @@ economy:
 
   # Time between daily rewards (86400 = 24 hours).
   daily-cooldown-seconds: 86400
+
+# Radius (in blocks) protected around the public spawn point.
+spawn:
+  protection-radius: 32
