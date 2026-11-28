@@ -23,6 +23,7 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 - On PlayerA, run `/vx home set base`, `/vx home list`, and `/vx home go base`.
 - Create up to three homes as a regular player and confirm a fourth is rejected.
 - Restart and confirm the saved homes still appear.
+- Try setting or teleporting to a home inside another player's claim or paid house; it should be rejected.
 - Confirm an administrator can create up to ten homes.
 
 ## Free plots
