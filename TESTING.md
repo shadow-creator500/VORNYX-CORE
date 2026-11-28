@@ -21,6 +21,16 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 - Try a transfer with insufficient funds and a value with more than two decimal places; both should be rejected.
 - Restart the server and confirm both balances are unchanged.
 
+## Spawn and public warps
+
+- As an operator, stand in an unprotected public area and run `/vx setspawn`.
+- As PlayerA, run `/vx spawn` and confirm the player arrives at the configured spawn.
+- As an operator, create a public warp with `/vx warp set market`, then confirm `/vx warp list` includes it and `/vx warp market` works for PlayerA.
+- Restart the server and confirm spawn and warps remain saved in `locations.yml`.
+- Try to set a spawn/warp while standing in a free plot, paid house or condominium; the command should reject the protected location.
+- Change a saved warp destination into a protected area and confirm players cannot teleport into another player's property.
+- Remove a warp with `/vx warp remove market` and confirm it no longer appears in the list.
+
 ## Homes
 
 - On PlayerA, run `/vx home set base`, `/vx home list`, and `/vx home go base`.
