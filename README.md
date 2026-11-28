@@ -8,7 +8,7 @@ Core plugin for the VORNYX Minecraft Java server, targeting Paper 1.21.5 and Jav
 - **Homes:** personal teleport points, with 3 homes per regular player and 10 for administrators.
 - **Free plots:** one fixed 16x16 chunk per regular player. Plots cannot be expanded; players can release and claim another free chunk.
 - **Paid housing:** separate protected condominium zones for popular homes and mansions. Each registered house has its own protected 3D region and owner.
-- **Protection:** claims and housing zones protect blocks, interactions, entities, projectiles, fire, fluids, explosions and piston movement.
+- **Protection:** claims and housing zones protect block actions, pressure plates, entities, item pickup, hoppers, dispensers, fire, fluids, explosions and piston movement. Pistons and item transfers are allowed within the same owned area.
 
 ## Player commands
 
