@@ -12,12 +12,16 @@ import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
-public final class VornyxCore extends JavaPlugin {
+public final class VornyxCore extends JavaPlugin implements TabCompleter {
     private static final String PREFIX = ChatColor.DARK_RED + "[VORNYX] " + ChatColor.GRAY;
     private static final int FREE_PLOT_LIMIT = 1;
 
@@ -34,6 +38,7 @@ public final class VornyxCore extends JavaPlugin {
         properties = new PropertyManager(this);
         Bukkit.getPluginManager().registerEvents(new PropertyListener(properties), this);
         Bukkit.getPluginManager().registerEvents(new ClaimListener(claims), this);
+        if (getCommand("vornyx") != null) getCommand("vornyx").setTabCompleter(this);
         getLogger().info("VORNYX-CORE enabled.");
     }
 
@@ -149,6 +154,89 @@ public final class VornyxCore extends JavaPlugin {
 
         sender.sendMessage(PREFIX + "Comando desconhecido. Use /vornyx.");
         return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (!command.getName().equalsIgnoreCase("vornyx")) return List.of();
+
+        boolean admin = sender.hasPermission("vornyx.admin");
+        if (args.length == 1) {
+            List<String> options = new ArrayList<>(List.of(
+                    "balance", "pay", "home", "claim", "unclaim", "claiminfo",
+                    "condo", "property"
+            ));
+            if (admin) options.add("eco");
+            return matching(options, args[0]);
+        }
+
+        String root = args[0].toLowerCase(Locale.ROOT);
+        if (root.equals("pay") && args.length == 2) {
+            return matching(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
+        }
+
+        if (root.equals("eco") && admin) {
+            if (args.length == 2) return matching(List.of("give", "take", "set"), args[1]);
+            if (args.length == 3) {
+                return matching(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[2]);
+            }
+        }
+
+        if (root.equals("home") && args.length == 2) {
+            return matching(List.of("set", "go", "delete", "list"), args[1]);
+        }
+
+        if (root.equals("condo")) {
+            if (args.length == 2) {
+                List<String> options = new ArrayList<>(List.of("list"));
+                if (admin) {
+                    options.add("create");
+                    options.add("remove");
+                }
+                return matching(options, args[1]);
+            }
+            if (admin && args.length == 4 && args[1].equalsIgnoreCase("create")) {
+                return matching(List.of("popular", "mansion"), args[3]);
+            }
+            if (admin && args.length == 3 && args[1].equalsIgnoreCase("remove")) {
+                return matching(new ArrayList<>(properties.condominiumIds()), args[2]);
+            }
+        }
+
+        if (root.equals("property")) {
+            if (args.length == 2) {
+                List<String> options = new ArrayList<>(List.of("list", "buy"));
+                if (admin) options.addAll(List.of("pos1", "pos2", "create", "owner", "remove"));
+                return matching(options, args[1]);
+            }
+            if (args.length == 3 && args[1].equalsIgnoreCase("buy")) {
+                return matching(new ArrayList<>(properties.ids()), args[2]);
+            }
+            if (admin && args.length == 3 && args[1].equalsIgnoreCase("remove")) {
+                return matching(new ArrayList<>(properties.ids()), args[2]);
+            }
+            if (admin && args.length == 4 && args[1].equalsIgnoreCase("create")) {
+                return matching(List.of("popular", "mansion"), args[3]);
+            }
+            if (admin && args.length == 3 && args[1].equalsIgnoreCase("owner")) {
+                return matching(new ArrayList<>(properties.ids()), args[2]);
+            }
+            if (admin && args.length == 4 && args[1].equalsIgnoreCase("owner")) {
+                List<String> options = new ArrayList<>(List.of("none"));
+                options.addAll(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
+                return matching(options, args[3]);
+            }
+        }
+
+        return List.of();
+    }
+
+    private List<String> matching(List<String> options, String input) {
+        String prefix = input == null ? "" : input.toLowerCase(Locale.ROOT);
+        return options.stream()
+                .filter(option -> option.toLowerCase(Locale.ROOT).startsWith(prefix))
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
     }
 
     private boolean handleCondo(CommandSender sender, String[] args) {
