@@ -71,9 +71,13 @@ public final class WarpManager {
         return false;
     }
 
+    public int spawnProtectionRadius() {
+        return Math.max(0, plugin.getConfig().getInt("spawn.protection-radius", 32));
+    }
+
     public boolean isSpawnProtected(Location location) {
         Location spawn = getSpawn();
-        int radius = Math.max(0, plugin.getConfig().getInt("spawn.protection-radius", 32));
+        int radius = spawnProtectionRadius();
         if (spawn == null || location == null || spawn.getWorld() == null
                 || location.getWorld() == null || !spawn.getWorld().equals(location.getWorld())) {
             return false;
