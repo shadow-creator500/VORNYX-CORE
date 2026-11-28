@@ -38,6 +38,7 @@ The default values are:
 - `economy.starting-balance: 100.00` — given once when a player first joins.
 - `economy.daily-reward: 25.00` — reward from `/vx daily`.
 - `economy.daily-cooldown-seconds: 86400` — 24 hours between claims.
+- `spawn.protection-radius: 32` — protected circular area, in blocks, around the public spawn.
 
 Edit the values in the hosting file manager while the server is stopped, then start the server again. Use no more than two decimal places for money.
 
