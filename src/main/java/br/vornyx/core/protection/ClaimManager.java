@@ -30,6 +30,7 @@ public final class ClaimManager {
     }
 
     public UUID owner(Chunk chunk) {
+        if (chunk == null) return null;
         String raw = data.getString(key(chunk));
         if (raw == null) return null;
         try {
@@ -40,7 +41,7 @@ public final class ClaimManager {
     }
 
     public boolean isClaimed(Chunk chunk) {
-        return data.contains(key(chunk));
+        return chunk != null && data.contains(key(chunk));
     }
 
     public int count(UUID playerId) {
@@ -59,11 +60,20 @@ public final class ClaimManager {
         int maxChunkX = Math.floorDiv(Math.max(first.getBlockX(), second.getBlockX()), 16);
         int minChunkZ = Math.floorDiv(Math.min(first.getBlockZ(), second.getBlockZ()), 16);
         int maxChunkZ = Math.floorDiv(Math.max(first.getBlockZ(), second.getBlockZ()), 16);
-        UUID worldId = first.getWorld().getUID();
+        String worldId = first.getWorld().getUID().toString();
 
-        for (int x = minChunkX; x <= maxChunkX; x++) {
-            for (int z = minChunkZ; z <= maxChunkZ; z++) {
-                if (data.contains(key(worldId, x, z))) return true;
+        // Iterate existing claims, not every chunk in a potentially enormous selection.
+        for (String claimKey : data.getKeys(false)) {
+            String[] parts = claimKey.split(":", 3);
+            if (parts.length != 3 || !worldId.equals(parts[0])) continue;
+            try {
+                int x = Integer.parseInt(parts[1]);
+                int z = Integer.parseInt(parts[2]);
+                if (x >= minChunkX && x <= maxChunkX && z >= minChunkZ && z <= maxChunkZ) {
+                    return true;
+                }
+            } catch (NumberFormatException ignored) {
+                plugin.getLogger().warning("Ignoring invalid claim coordinate: " + claimKey);
             }
         }
         return false;
@@ -79,7 +89,7 @@ public final class ClaimManager {
     }
 
     public boolean unclaim(Chunk chunk, UUID playerId) {
-        if (playerId == null || !playerId.equals(owner(chunk))) return false;
+        if (chunk == null || playerId == null || !playerId.equals(owner(chunk))) return false;
         String claimKey = key(chunk);
         data.set(claimKey, null);
         if (save()) return true;
