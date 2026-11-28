@@ -4,7 +4,7 @@ Core plugin for the VORNYX Minecraft Java server, targeting Paper 1.21.5 and Jav
 
 ## Modules
 
-- **Economy:** persistent balances, player transfers and administrator balance controls. Monetary input is limited to two decimal places.
+- **Economy:** configurable starting balance, daily reward with a saved cooldown, persistent balances, player transfers and administrator balance controls. Monetary input is limited to two decimal places.
 - **Homes:** personal teleport points, with 3 homes per regular player and 10 for administrators.
 - **Free plots:** one fixed 16x16 chunk per regular player. Plots cannot be expanded; players can release and claim another free chunk.
 - **Paid housing:** separate protected condominium zones for popular homes and mansions. Each registered house has its own protected 3D region and owner.
@@ -13,6 +13,7 @@ Core plugin for the VORNYX Minecraft Java server, targeting Paper 1.21.5 and Jav
 ## Player commands
 
 - `/vx balance` — show your balance.
+- `/vx daily` — claim the configurable daily reward.
 - `/vx pay <player> <amount>` — transfer money to an online player.
 - `/vx home set <name>`, `/vx home go <name>`, `/vx home delete <name>`, `/vx home list`.
 - `/vx claim` — claim the current free 16x16 chunk.
@@ -39,7 +40,7 @@ See [HOUSING.md](HOUSING.md) for the housing setup workflow and [TESTING.md](TES
 
 ## Persistence
 
-The plugin stores balances in `balances.yml`, homes in `homes.yml`, free plots in `claims.yml`, and condominiums/paid houses in `properties.yml`, inside the plugin data folder.
+The plugin stores balances, daily cooldowns and pending purchase records in `balances.yml`, homes in `homes.yml`, free plots in `claims.yml`, and condominiums/paid houses in `properties.yml`, inside the plugin data folder. Starting balance, daily reward and cooldown are editable in `config.yml`.
 
 ## Build
 
