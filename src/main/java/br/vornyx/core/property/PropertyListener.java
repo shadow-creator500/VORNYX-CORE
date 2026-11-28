@@ -168,9 +168,14 @@ public final class PropertyListener implements Listener {
 
     @EventHandler
     public void onIgnite(BlockIgniteEvent event) {
-        if (protectedAt(event.getBlock().getLocation())) {
+        Location location = event.getBlock().getLocation();
+        if (event.getPlayer() != null) {
+            if (protect(event.getPlayer(), location)) {
+                event.setCancelled(true);
+                deny(event.getPlayer());
+            }
+        } else if (protectedAt(location)) {
             event.setCancelled(true);
-            if (event.getPlayer() != null) deny(event.getPlayer());
         }
     }
 
