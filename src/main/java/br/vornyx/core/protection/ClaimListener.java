@@ -4,6 +4,7 @@ import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Directional;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
@@ -11,6 +12,7 @@ import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
@@ -30,6 +32,8 @@ import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerBucketEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerLeashEntityEvent;
+import org.bukkit.event.player.PlayerShearEntityEvent;
 
 public final class ClaimListener implements Listener {
     private static final String PREFIX = ChatColor.DARK_RED + "[VORNYX] " + ChatColor.GRAY;
@@ -85,6 +89,16 @@ public final class ClaimListener implements Listener {
     @EventHandler
     public void onInteractEntity(PlayerInteractEntityEvent event) {
         if (deny(event.getPlayer(), event.getRightClicked().getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onLeash(PlayerLeashEntityEvent event) {
+        if (deny(event.getPlayer(), event.getEntity().getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onShear(PlayerShearEntityEvent event) {
+        if (deny(event.getPlayer(), event.getEntity().getLocation())) event.setCancelled(true);
     }
 
     @EventHandler
@@ -176,6 +190,25 @@ public final class ClaimListener implements Listener {
     @EventHandler
     public void onEntityChangeBlock(EntityChangeBlockEvent event) {
         if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
+    }
+
+    private boolean dispenserCrossesProtection(Location source, Location target) {
+        boolean sourceProtected = protectedAt(source);
+        boolean targetProtected = protectedAt(target);
+        if (!sourceProtected && !targetProtected) return false;
+        if (sourceProtected != targetProtected) return true;
+
+        java.util.UUID sourceOwner = claims.owner(source.getChunk());
+        java.util.UUID targetOwner = claims.owner(target.getChunk());
+        return sourceOwner == null || !sourceOwner.equals(targetOwner);
+    }
+
+    @EventHandler
+    public void onDispense(BlockDispenseEvent event) {
+        if (!(event.getBlock().getBlockData() instanceof Directional directional)) return;
+        Location source = event.getBlock().getLocation();
+        Location target = event.getBlock().getRelative(directional.getFacing()).getLocation();
+        if (dispenserCrossesProtection(source, target)) event.setCancelled(true);
     }
 
     private boolean pistonTouchesProtected(Block piston, java.util.List<Block> moved, BlockFace direction) {
