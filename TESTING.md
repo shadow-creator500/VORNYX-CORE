@@ -59,11 +59,13 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 - Test dispensers/dropper outputs at the boundary and confirm they cannot send items or liquids across a protected boundary.
 - Test leashing and shearing animals inside a protected claim/house as the owner and as another player.
 - Test hoppers moving items from inside to outside a claim/house, from outside to inside, and between two protected areas with different owners; cross-boundary movement should be blocked.
+- Repeat hopper checks with a storage minecart or other entity inventory near a protected boundary.
 - Drop an item inside a protected plot and confirm only its owner can pick it up.
+- Keep an animal and an item frame/armor stand inside a protected area; confirm non-player damage and explosions do not hurt them, while the owner can still interact with permitted entities.
 - Test pistons pushing or pulling blocks across a claim or housing boundary; crossing should be blocked.
 - Test a piston wholly inside one owned claim or one owned house; normal internal movement should still work.
 - Confirm the owner can light a campfire inside their own protected area, while natural fire spread and block burning stay blocked.
-- Test flowing liquids, mob block changes and explosions near protected regions.
+- Test flowing liquids, mob block changes and explosions near protected regions. Natural plant spreading should still work inside the area; only fire spread should be blocked.
 - Confirm normal liquid, hopper movement and piston movement work inside one owned house or claim.
 - Test each case on the actual Paper server; a successful GitHub Actions build proves compilation only, not runtime behavior.
 
