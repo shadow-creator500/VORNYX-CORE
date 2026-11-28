@@ -132,11 +132,11 @@ public final class PropertyManager {
     }
 
     public String condominiumType(String id) {
-        return data.getString(condoPath(id) + ".type", "");
+        return validId(id) ? data.getString(condoPath(id) + ".type", "") : "";
     }
 
     public boolean removeCondominium(String id) {
-        if (id == null || !data.contains(condoPath(id))) return false;
+        if (!validId(id) || !data.contains(condoPath(id))) return false;
         for (String propertyId : ids()) {
             if (id.equals(data.getString(path(propertyId) + ".condominium"))) return false;
         }
@@ -224,22 +224,23 @@ public final class PropertyManager {
     }
 
     public String type(String id) {
-        return data.getString(path(id) + ".type", "");
+        return validId(id) ? data.getString(path(id) + ".type", "") : "";
     }
 
     public String condominium(String id) {
-        return data.getString(path(id) + ".condominium", "sem-condominio");
+        return validId(id) ? data.getString(path(id) + ".condominium", "sem-condominio") : "sem-condominio";
     }
 
     public double price(String id) {
-        return data.getDouble(path(id) + ".price");
+        return validId(id) ? data.getDouble(path(id) + ".price") : 0.0;
     }
 
     public boolean hasOwnerRecord(String id) {
-        return id != null && data.contains(path(id) + ".owner");
+        return validId(id) && data.contains(path(id) + ".owner");
     }
 
     public UUID owner(String id) {
+        if (!validId(id)) return null;
         String raw = data.getString(path(id) + ".owner");
         if (raw == null) return null;
         try {
@@ -277,7 +278,7 @@ public final class PropertyManager {
     }
 
     public boolean setOwner(String id, UUID newOwner) {
-        if (id == null || !data.contains(path(id))) return false;
+        if (!validId(id) || !data.contains(path(id))) return false;
         String oldOwner = data.getString(path(id) + ".owner");
         String oldTransaction = data.getString(path(id) + ".purchaseTransaction");
         data.set(path(id) + ".owner", newOwner == null ? null : newOwner.toString());
@@ -289,7 +290,7 @@ public final class PropertyManager {
     }
 
     public boolean remove(String id) {
-        if (id == null || !data.contains(path(id))) return false;
+        if (!validId(id) || !data.contains(path(id))) return false;
         ConfigurationSection old = data.getConfigurationSection(path(id));
         if (old == null) return false;
         Map<String, Object> snapshot = old.getValues(true);
@@ -303,6 +304,7 @@ public final class PropertyManager {
     }
 
     public boolean inside(String id, Location location) {
+        if (!validId(id)) return false;
         ConfigurationSection section = data.getConfigurationSection(path(id));
         if (section == null || location == null || location.getWorld() == null
                 || !location.getWorld().getName().equals(section.getString("world"))) {
