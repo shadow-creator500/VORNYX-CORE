@@ -21,6 +21,13 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 - Try a transfer with insufficient funds and a value with more than two decimal places; both should be rejected.
 - Restart the server and confirm both balances are unchanged.
 
+## Configuration reload
+
+- Change `economy.daily-reward` to a valid value and run `/vx reload`; confirm the new amount is used by `/vx daily`.
+- Set the spawn radius to a negative number or above 256, reload, and confirm the invalid configuration is rejected.
+- Increase the spawn radius so it would overlap a claim/property, reload, and confirm the reload is rejected without changing the active radius.
+- Set a valid radius that does not overlap existing land, reload, and confirm the new radius is active.
+
 ## Spawn and public warps
 
 - As an operator, stand in an unprotected public area and run `/vx setspawn`. Confirm the command rejects any location whose configured protection radius overlaps an existing claim, property or condominium.
