@@ -131,7 +131,7 @@ public final class PropertyListener implements Listener {
 
     @EventHandler
     public void onIgnite(BlockIgniteEvent event) {
-        if (properties.propertyAt(event.getBlock().getLocation()) != null) {
+        if (protectedAt(event.getBlock().getLocation())) {
             event.setCancelled(true);
             if (event.getPlayer() != null) deny(event.getPlayer());
         }
@@ -139,7 +139,7 @@ public final class PropertyListener implements Listener {
 
     @EventHandler
     public void onBurn(BlockBurnEvent event) {
-        if (properties.propertyAt(event.getBlock().getLocation()) != null) event.setCancelled(true);
+        if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
     }
 
     @EventHandler
@@ -149,8 +149,8 @@ public final class PropertyListener implements Listener {
 
     @EventHandler
     public void onFluidFlow(BlockFromToEvent event) {
-        if (properties.propertyAt(event.getBlock().getLocation()) != null
-                || properties.propertyAt(event.getToBlock().getLocation()) != null) {
+        if (protectedAt(event.getBlock().getLocation())
+                || protectedAt(event.getToBlock().getLocation())) {
             event.setCancelled(true);
         }
     }
@@ -188,7 +188,7 @@ public final class PropertyListener implements Listener {
 
     @EventHandler
     public void onBlockExplosion(BlockExplodeEvent event) {
-        event.blockList().removeIf(block -> properties.propertyAt(block.getLocation()) != null);
+        event.blockList().removeIf(block -> protectedAt(block.getLocation()));
     }
 
     @EventHandler
