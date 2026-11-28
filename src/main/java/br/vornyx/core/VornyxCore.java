@@ -122,12 +122,15 @@ public final class VornyxCore extends JavaPlugin {
             }
             OfflinePlayer target = Bukkit.getOfflinePlayer(args[2]);
             double amount = parseAmount(args[3]);
-            if (!validAmount(amount)) {
+            String operation = args[1].toLowerCase();
+            boolean amountValid = operation.equals("set")
+                    ? validNonNegativeAmount(amount) : validAmount(amount);
+            if (!amountValid) {
                 sender.sendMessage(PREFIX + "Valor inválido.");
                 return true;
             }
             boolean updated;
-            switch (args[1].toLowerCase()) {
+            switch (operation) {
                 case "give" -> updated = economy.deposit(target.getUniqueId(), amount);
                 case "take" -> updated = economy.withdraw(target.getUniqueId(), amount);
                 case "set" -> updated = economy.setBalance(target.getUniqueId(), amount);
@@ -453,6 +456,10 @@ public final class VornyxCore extends JavaPlugin {
 
     private boolean validAmount(double amount) {
         return Double.isFinite(amount) && amount > 0;
+    }
+
+    private boolean validNonNegativeAmount(double amount) {
+        return Double.isFinite(amount) && amount >= 0;
     }
 
     private String format(double amount) {
