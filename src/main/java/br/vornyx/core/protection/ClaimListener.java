@@ -166,7 +166,9 @@ public final class ClaimListener implements Listener {
             attacker = player;
         }
 
-        if (attacker != null && deny(attacker, event.getEntity().getLocation())) {
+        if (attacker != null) {
+            if (deny(attacker, event.getEntity().getLocation())) event.setCancelled(true);
+        } else if (protectedAt(event.getEntity().getLocation())) {
             event.setCancelled(true);
         }
     }
