@@ -97,6 +97,16 @@ public final class ClaimManager {
         return false;
     }
 
+    public boolean unclaim(Chunk chunk) {
+        if (chunk == null || !isClaimed(chunk)) return false;
+        String claimKey = key(chunk);
+        Object previous = data.get(claimKey);
+        data.set(claimKey, null);
+        if (save()) return true;
+        data.set(claimKey, previous);
+        return false;
+    }
+
     private boolean save() {
         try {
             data.save(file);
