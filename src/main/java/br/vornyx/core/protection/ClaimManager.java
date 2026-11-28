@@ -1,5 +1,7 @@
 package br.vornyx.core.protection;
 
+import br.vornyx.core.storage.AtomicYamlStorage;
+
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -108,12 +110,6 @@ public final class ClaimManager {
     }
 
     private boolean save() {
-        try {
-            data.save(file);
-            return true;
-        } catch (IOException exception) {
-            plugin.getLogger().severe("Could not save claims.yml: " + exception.getMessage());
-            return false;
-        }
+        return AtomicYamlStorage.save(plugin, data, file, "claims.yml");
     }
 }
