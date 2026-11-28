@@ -18,6 +18,7 @@ Core plugin for the VORNYX Minecraft Java server, targeting Paper 1.21.5 and Jav
 - `/vx claim` — claim the current free 16x16 chunk.
 - `/vx unclaim` — release your free plot while standing in it.
 - `/vx claiminfo` — show the owner of the current chunk.
+- Admins can use `/vx unclaim` while standing in a chunk to remove abandoned or invalid claims.
 - `/vx condo list` — list registered condominiums.
 - `/vx property list` — list registered homes and availability.
 - `/vx property buy <id>` — buy an available home.
