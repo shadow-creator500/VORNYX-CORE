@@ -1,0 +1,104 @@
+package br.vornyx.core.warps;
+
+import br.vornyx.core.storage.AtomicYamlStorage;
+import org.bukkit.Location;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.util.Collections;
+import java.util.Set;
+import java.util.TreeSet;
+
+public final class WarpManager {
+    private final JavaPlugin plugin;
+    private final File file;
+    private final YamlConfiguration data;
+
+    public WarpManager(JavaPlugin plugin) {
+        this.plugin = plugin;
+        this.file = new File(plugin.getDataFolder(), "locations.yml");
+        if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
+        this.data = YamlConfiguration.loadConfiguration(file);
+    }
+
+    public boolean setSpawn(Location location) {
+        if (!validLocation(location)) return false;
+        boolean existed = data.contains("spawn");
+        Object previous = data.get("spawn");
+        data.set("spawn", location.clone());
+        if (save()) return true;
+        data.set("spawn", existed ? previous : null);
+        return false;
+    }
+
+    public Location getSpawn() {
+        Location location = data.getLocation("spawn");
+        return location == null ? null : location.clone();
+    }
+
+    public boolean setWarp(String name, Location location) {
+        if (!validName(name) || !validLocation(location)) return false;
+        String path = warpPath(name);
+        boolean existed = data.contains(path);
+        Object previous = data.get(path);
+        data.set(path, location.clone());
+        if (save()) return true;
+        data.set(path, existed ? previous : null);
+        removeEmptyWarpsSection();
+        return false;
+    }
+
+    public Location getWarp(String name) {
+        if (!validName(name)) return null;
+        Location location = data.getLocation(warpPath(name));
+        return location == null ? null : location.clone();
+    }
+
+    public boolean removeWarp(String name) {
+        if (!validName(name)) return false;
+        String path = warpPath(name);
+        if (!data.contains(path)) return false;
+
+        Object previous = data.get(path);
+        data.set(path, null);
+        removeEmptyWarpsSection();
+        if (save()) return true;
+
+        data.set(path, previous);
+        return false;
+    }
+
+    public Set<String> listWarps() {
+        ConfigurationSection section = data.getConfigurationSection("warps");
+        if (section == null) return Collections.emptySet();
+        return Collections.unmodifiableSet(new TreeSet<>(section.getKeys(false)));
+    }
+
+    private void removeEmptyWarpsSection() {
+        ConfigurationSection section = data.getConfigurationSection("warps");
+        if (section != null && section.getKeys(false).isEmpty()) data.set("warps", null);
+    }
+
+    private boolean validName(String name) {
+        return name != null && name.matches("[a-zA-Z0-9_-]{1,24}");
+    }
+
+    private boolean validLocation(Location location) {
+        return location != null && location.getWorld() != null
+                && Double.isFinite(location.getX())
+                && Double.isFinite(location.getY())
+                && Double.isFinite(location.getZ())
+                && Float.isFinite(location.getYaw())
+                && Float.isFinite(location.getPitch());
+    }
+
+    private String warpPath(String name) {
+        return "warps." + name.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private boolean save() {
+        return AtomicYamlStorage.save(plugin, data, file, "locations.yml");
+    }
+}
