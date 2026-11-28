@@ -43,6 +43,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        validateStartupConfig();
         economy = new EconomyManager(this);
         homes = new HomeManager(this);
         claims = new ClaimManager(this);
@@ -55,6 +56,40 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
         Bukkit.getPluginManager().registerEvents(this, this);
         if (getCommand("vornyx") != null) getCommand("vornyx").setTabCompleter(this);
         getLogger().info("VORNYX-CORE enabled.");
+    }
+
+    private void validateStartupConfig() {
+        boolean changed = false;
+
+        double startingBalance = getConfig().getDouble("economy.starting-balance", 100.0);
+        if (!validNonNegativeAmount(startingBalance)) {
+            getLogger().warning("Invalid economy.starting-balance. Using 100.00.");
+            getConfig().set("economy.starting-balance", 100.00);
+            changed = true;
+        }
+
+        double dailyReward = getConfig().getDouble("economy.daily-reward", 25.0);
+        if (!validAmount(dailyReward)) {
+            getLogger().warning("Invalid economy.daily-reward. Using 25.00.");
+            getConfig().set("economy.daily-reward", 25.00);
+            changed = true;
+        }
+
+        long cooldown = getConfig().getLong("economy.daily-cooldown-seconds", 86400L);
+        if (cooldown <= 0L) {
+            getLogger().warning("Invalid economy.daily-cooldown-seconds. Using 86400.");
+            getConfig().set("economy.daily-cooldown-seconds", 86400L);
+            changed = true;
+        }
+
+        int radius = getConfig().getInt("spawn.protection-radius", 32);
+        if (radius < 0 || radius > 256) {
+            getLogger().warning("Invalid spawn.protection-radius. Using 32.");
+            getConfig().set("spawn.protection-radius", 32);
+            changed = true;
+        }
+
+        if (changed) saveConfig();
     }
 
     @EventHandler
