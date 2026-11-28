@@ -147,10 +147,19 @@ public final class PropertyListener implements Listener {
         if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
     }
 
+    private boolean fluidCrossesHousing(Location from, Location to) {
+        String fromProperty = properties.propertyAt(from);
+        String toProperty = properties.propertyAt(to);
+        if (fromProperty != null && fromProperty.equals(toProperty)) {
+            return properties.owner(fromProperty) == null;
+        }
+
+        return protectedAt(from) || protectedAt(to);
+    }
+
     @EventHandler
     public void onFluidFlow(BlockFromToEvent event) {
-        if (protectedAt(event.getBlock().getLocation())
-                || protectedAt(event.getToBlock().getLocation())) {
+        if (fluidCrossesHousing(event.getBlock().getLocation(), event.getToBlock().getLocation())) {
             event.setCancelled(true);
         }
     }
