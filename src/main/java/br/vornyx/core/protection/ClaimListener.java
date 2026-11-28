@@ -2,6 +2,8 @@ package br.vornyx.core.protection;
 
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
@@ -11,6 +13,8 @@ import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
@@ -137,6 +141,32 @@ public final class ClaimListener implements Listener {
     @EventHandler
     public void onEntityChangeBlock(EntityChangeBlockEvent event) {
         if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
+    }
+
+    private boolean pistonTouchesProtected(Block piston, java.util.List<Block> moved, BlockFace direction) {
+        if (protectedAt(piston.getLocation())) return true;
+        for (Block block : moved) {
+            if (protectedAt(block.getLocation())
+                    || protectedAt(block.getRelative(direction).getLocation())
+                    || protectedAt(block.getRelative(direction.getOppositeFace()).getLocation())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @EventHandler
+    public void onPistonExtend(BlockPistonExtendEvent event) {
+        if (pistonTouchesProtected(event.getBlock(), event.getBlocks(), event.getDirection())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onPistonRetract(BlockPistonRetractEvent event) {
+        if (pistonTouchesProtected(event.getBlock(), event.getBlocks(), event.getDirection())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler
