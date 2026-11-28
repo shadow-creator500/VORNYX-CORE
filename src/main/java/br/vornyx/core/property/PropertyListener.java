@@ -1,16 +1,164 @@
 package br.vornyx.core.property;
-import org.bukkit.ChatColor;import org.bukkit.entity.Player;import org.bukkit.event.EventHandler;import org.bukkit.event.Listener;import org.bukkit.event.block.*;import org.bukkit.event.player.PlayerInteractEvent;import org.bukkit.event.entity.EntityDamageByEntityEvent;import org.bukkit.event.player.PlayerBucketEvent;import org.bukkit.event.player.PlayerArmorStandManipulateEvent;import org.bukkit.event.hanging.HangingBreakByEntityEvent;import org.bukkit.event.hanging.HangingPlaceEvent;
-public final class PropertyListener implements Listener{
- private final PropertyManager properties;public PropertyListener(PropertyManager p){properties=p;}
- private boolean protect(Player p,org.bukkit.Location l){return !p.hasPermission("vornyx.admin")&&!properties.allowed(p.getUniqueId(),l);}
- private void deny(Player p){p.sendMessage(ChatColor.RED+"Área de propriedade protegida.");}
- @EventHandler public void breakBlock(BlockBreakEvent e){if(protect(e.getPlayer(),e.getBlock().getLocation())){e.setCancelled(true);deny(e.getPlayer());}}
- @EventHandler public void place(BlockPlaceEvent e){if(protect(e.getPlayer(),e.getBlock().getLocation())){e.setCancelled(true);deny(e.getPlayer());}}
- @EventHandler public void interact(PlayerInteractEvent e){if(e.getClickedBlock()!=null&&protect(e.getPlayer(),e.getClickedBlock().getLocation())){e.setCancelled(true);deny(e.getPlayer());}}
- @EventHandler public void damage(EntityDamageByEntityEvent e){if(e.getDamager() instanceof Player p&&protect(p,e.getEntity().getLocation())){e.setCancelled(true);deny(p);}}
- @EventHandler public void bucket(PlayerBucketEvent e){if(protect(e.getPlayer(),e.getBlock().getLocation())){e.setCancelled(true);deny(e.getPlayer());}}
- @EventHandler public void armorStand(PlayerArmorStandManipulateEvent e){if(protect(e.getPlayer(),e.getRightClicked().getLocation())){e.setCancelled(true);deny(e.getPlayer());}}
- @EventHandler public void hangingBreak(HangingBreakByEntityEvent e){if(e.getRemover() instanceof Player p&&protect(p,e.getEntity().getLocation())){e.setCancelled(true);deny(p);}}
- @EventHandler public void hangingPlace(HangingPlaceEvent e){if(protect(e.getPlayer(),e.getEntity().getLocation())){e.setCancelled(true);deny(e.getPlayer());}}
- @EventHandler public void ignite(BlockIgniteEvent e){if(e.getPlayer()!=null&&protect(e.getPlayer(),e.getBlock().getLocation())){e.setCancelled(true);deny(e.getPlayer());}}
+
+import org.bukkit.ChatColor;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockSpreadEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.hanging.HangingBreakByEntityEvent;
+import org.bukkit.event.hanging.HangingPlaceEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
+import org.bukkit.event.player.PlayerBucketEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+
+public final class PropertyListener implements Listener {
+    private final PropertyManager properties;
+
+    public PropertyListener(PropertyManager properties) {
+        this.properties = properties;
+    }
+
+    private boolean protect(Player player, Location location) {
+        return !player.hasPermission("vornyx.admin")
+                && !properties.allowed(player.getUniqueId(), location);
+    }
+
+    private void deny(Player player) {
+        player.sendMessage(ChatColor.RED + "Área de propriedade protegida.");
+    }
+
+    @EventHandler
+    public void onBreak(BlockBreakEvent event) {
+        if (protect(event.getPlayer(), event.getBlock().getLocation())) {
+            event.setCancelled(true);
+            deny(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onPlace(BlockPlaceEvent event) {
+        if (protect(event.getPlayer(), event.getBlock().getLocation())) {
+            event.setCancelled(true);
+            deny(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onInteract(PlayerInteractEvent event) {
+        if (event.getClickedBlock() != null
+                && protect(event.getPlayer(), event.getClickedBlock().getLocation())) {
+            event.setCancelled(true);
+            deny(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onInteractEntity(PlayerInteractEntityEvent event) {
+        if (protect(event.getPlayer(), event.getRightClicked().getLocation())) {
+            event.setCancelled(true);
+            deny(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onDamage(EntityDamageByEntityEvent event) {
+        Player attacker = null;
+        if (event.getDamager() instanceof Player player) {
+            attacker = player;
+        } else if (event.getDamager() instanceof Projectile projectile
+                && projectile.getShooter() instanceof Player player) {
+            attacker = player;
+        }
+
+        if (attacker != null && protect(attacker, event.getEntity().getLocation())) {
+            event.setCancelled(true);
+            deny(attacker);
+        }
+    }
+
+    @EventHandler
+    public void onBucket(PlayerBucketEvent event) {
+        if (protect(event.getPlayer(), event.getBlock().getLocation())) {
+            event.setCancelled(true);
+            deny(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onArmorStand(PlayerArmorStandManipulateEvent event) {
+        if (protect(event.getPlayer(), event.getRightClicked().getLocation())) {
+            event.setCancelled(true);
+            deny(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onHangingBreak(HangingBreakByEntityEvent event) {
+        if (event.getRemover() instanceof Player player
+                && protect(player, event.getEntity().getLocation())) {
+            event.setCancelled(true);
+            deny(player);
+        }
+    }
+
+    @EventHandler
+    public void onHangingPlace(HangingPlaceEvent event) {
+        if (protect(event.getPlayer(), event.getEntity().getLocation())) {
+            event.setCancelled(true);
+            deny(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onIgnite(BlockIgniteEvent event) {
+        if (properties.propertyAt(event.getBlock().getLocation()) != null) {
+            event.setCancelled(true);
+            if (event.getPlayer() != null) deny(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onBurn(BlockBurnEvent event) {
+        if (properties.propertyAt(event.getBlock().getLocation()) != null) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onSpread(BlockSpreadEvent event) {
+        if (properties.propertyAt(event.getBlock().getLocation()) != null) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onFluidFlow(BlockFromToEvent event) {
+        if (properties.propertyAt(event.getBlock().getLocation()) != null
+                || properties.propertyAt(event.getToBlock().getLocation()) != null) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onEntityChangeBlock(EntityChangeBlockEvent event) {
+        if (properties.propertyAt(event.getBlock().getLocation()) != null) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onBlockExplosion(BlockExplodeEvent event) {
+        event.blockList().removeIf(block -> properties.propertyAt(block.getLocation()) != null);
+    }
+
+    @EventHandler
+    public void onEntityExplosion(EntityExplodeEvent event) {
+        event.blockList().removeIf(block -> properties.propertyAt(block.getLocation()) != null);
+    }
 }
