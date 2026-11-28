@@ -18,6 +18,7 @@ import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
@@ -69,6 +70,15 @@ public final class PropertyListener implements Listener {
                 && protect(event.getPlayer(), event.getClickedBlock().getLocation())) {
             event.setCancelled(true);
             deny(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onPhysicalInteract(EntityInteractEvent event) {
+        if (event.getEntity() instanceof Player player
+                && protect(player, event.getBlock().getLocation())) {
+            event.setCancelled(true);
+            deny(player);
         }
     }
 
