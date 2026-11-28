@@ -144,7 +144,7 @@ public final class PropertyListener implements Listener {
 
     @EventHandler
     public void onSpread(BlockSpreadEvent event) {
-        if (properties.propertyAt(event.getBlock().getLocation()) != null) event.setCancelled(true);
+        if (protectedAt(event.getBlock().getLocation())) event.setCancelled(true);
     }
 
     @EventHandler
@@ -193,6 +193,6 @@ public final class PropertyListener implements Listener {
 
     @EventHandler
     public void onEntityExplosion(EntityExplodeEvent event) {
-        event.blockList().removeIf(block -> properties.propertyAt(block.getLocation()) != null);
+        event.blockList().removeIf(block -> protectedAt(block.getLocation()));
     }
 }
