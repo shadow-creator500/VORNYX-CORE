@@ -180,12 +180,32 @@ public final class ClaimListener implements Listener {
     }
 
     private boolean pistonTouchesProtected(Block piston, java.util.List<Block> moved, BlockFace direction) {
-        if (protectedAt(piston.getLocation())) return true;
+        java.util.List<Location> touched = new java.util.ArrayList<>();
+        touched.add(piston.getLocation());
         for (Block block : moved) {
-            if (protectedAt(block.getLocation())
-                    || protectedAt(block.getRelative(direction).getLocation())
-                    || protectedAt(block.getRelative(direction.getOppositeFace()).getLocation())) {
+            touched.add(block.getLocation());
+            touched.add(block.getRelative(direction).getLocation());
+            touched.add(block.getRelative(direction.getOppositeFace()).getLocation());
+        }
+
+        Boolean expectedProtected = null;
+        java.util.UUID expectedOwner = null;
+        for (Location location : touched) {
+            boolean claimed = protectedAt(location);
+            if (expectedProtected == null) {
+                expectedProtected = claimed;
+            } else if (expectedProtected != claimed) {
                 return true;
+            }
+
+            if (claimed) {
+                java.util.UUID owner = claims.owner(location.getChunk());
+                if (owner == null) return true;
+                if (expectedOwner == null) {
+                    expectedOwner = owner;
+                } else if (!expectedOwner.equals(owner)) {
+                    return true;
+                }
             }
         }
         return false;
