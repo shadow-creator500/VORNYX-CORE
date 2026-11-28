@@ -308,13 +308,23 @@ public final class VornyxCore extends JavaPlugin {
                 return true;
             }
             double price = properties.price(id);
+            if (!validAmount(price)) {
+                sender.sendMessage(PREFIX + "Preço da propriedade inválido. Avise a administração.");
+                return true;
+            }
             if (!economy.withdraw(player.getUniqueId(), price)) {
-                sender.sendMessage(PREFIX + "Saldo insuficiente.");
+                sender.sendMessage(PREFIX + "Saldo insuficiente ou falha ao salvar o pagamento.");
                 return true;
             }
             if (!properties.buy(id, player.getUniqueId())) {
-                economy.deposit(player.getUniqueId(), price);
-                sender.sendMessage(PREFIX + "Compra falhou; pagamento devolvido.");
+                if (economy.deposit(player.getUniqueId(), price)) {
+                    sender.sendMessage(PREFIX + "Compra falhou; pagamento devolvido.");
+                } else {
+                    getLogger().severe("FALHA CRITICA: não foi possível estornar " + format(price)
+                            + " ao jogador " + player.getUniqueId() + " após falha na compra da propriedade " + id + ".");
+                    sender.sendMessage(PREFIX + ChatColor.RED
+                            + "A compra falhou e o estorno automático também. Avise a administração e informe a casa " + id + ".");
+                }
                 return true;
             }
             sender.sendMessage(PREFIX + ChatColor.GREEN + "Você comprou " + id + "!");
@@ -401,7 +411,10 @@ public final class VornyxCore extends JavaPlugin {
                     sender.sendMessage(PREFIX + "Casa não encontrada ou mundo indisponível.");
                     return true;
                 }
-                player.teleport(location);
+                if (!player.teleport(location)) {
+                    sender.sendMessage(PREFIX + "O teleporte não pôde ser concluído.");
+                    return true;
+                }
                 sender.sendMessage(PREFIX + ChatColor.GREEN + "Você foi teleportado para '" + args[2] + "'.");
             }
             case "delete" -> {
@@ -425,6 +438,9 @@ public final class VornyxCore extends JavaPlugin {
     }
 
     private double parseAmount(String input) {
+        if (input == null || !input.matches("[0-9]+(?:\\.[0-9]{1,2})?")) {
+            return Double.NaN;
+        }
         try {
             return Double.parseDouble(input);
         } catch (NumberFormatException ignored) {
