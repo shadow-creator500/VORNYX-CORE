@@ -100,13 +100,8 @@ public final class VornyxCore extends JavaPlugin {
                 sender.sendMessage(PREFIX + "Valor inválido.");
                 return true;
             }
-            if (!economy.withdraw(payer.getUniqueId(), amount)) {
-                sender.sendMessage(PREFIX + "Saldo insuficiente.");
-                return true;
-            }
-            if (!economy.deposit(target.getUniqueId(), amount)) {
-                economy.deposit(payer.getUniqueId(), amount);
-                sender.sendMessage(PREFIX + "Transferência falhou; valor devolvido.");
+            if (!economy.transfer(payer.getUniqueId(), target.getUniqueId(), amount)) {
+                sender.sendMessage(PREFIX + "Transferência não concluída: saldo insuficiente ou falha ao salvar.");
                 return true;
             }
             payer.sendMessage(PREFIX + "Você enviou " + ChatColor.GREEN + format(amount) + ChatColor.GRAY + " para " + target.getName() + ".");
@@ -129,19 +124,19 @@ public final class VornyxCore extends JavaPlugin {
                 sender.sendMessage(PREFIX + "Valor inválido.");
                 return true;
             }
+            boolean updated;
             switch (args[1].toLowerCase()) {
-                case "give" -> economy.deposit(target.getUniqueId(), amount);
-                case "take" -> {
-                    if (!economy.withdraw(target.getUniqueId(), amount)) {
-                        sender.sendMessage(PREFIX + "O saldo do jogador é insuficiente.");
-                        return true;
-                    }
-                }
-                case "set" -> economy.setBalance(target.getUniqueId(), amount);
+                case "give" -> updated = economy.deposit(target.getUniqueId(), amount);
+                case "take" -> updated = economy.withdraw(target.getUniqueId(), amount);
+                case "set" -> updated = economy.setBalance(target.getUniqueId(), amount);
                 default -> {
                     sender.sendMessage(PREFIX + "Use give, take ou set.");
                     return true;
                 }
+            }
+            if (!updated) {
+                sender.sendMessage(PREFIX + "Operação não concluída: saldo insuficiente ou falha ao salvar.");
+                return true;
             }
             sender.sendMessage(PREFIX + "Saldo de " + target.getName() + " atualizado: " + ChatColor.GREEN + format(economy.getBalance(target)));
             return true;
