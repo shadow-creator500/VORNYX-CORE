@@ -25,6 +25,7 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 
 - As an operator, stand in an unprotected public area and run `/vx setspawn`. Confirm the command rejects any location whose configured protection radius overlaps an existing claim, property or condominium.
 - Confirm non-admin players cannot break/place blocks, interact with containers, use buckets, damage entities or move items across the configured spawn protection radius; operators should still be able to build there.
+- Test fall, fire, lava and drowning damage inside the spawn radius; players should be protected there and take normal damage outside it.
 - Try to act on a block just outside the radius while standing inside it, and on a block inside the radius while standing outside; both attempts should be blocked for non-admins.
 - As PlayerA, run `/vx spawn` and confirm the player arrives at the configured spawn.
 - As an operator, create a public warp with `/vx warp set market`, then confirm `/vx warp list` includes it and `/vx warp market` works for PlayerA.
