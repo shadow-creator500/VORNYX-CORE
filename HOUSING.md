@@ -35,6 +35,7 @@ IDs may contain letters, numbers, underscores and hyphens (up to 32 characters).
 - `/vx claim` — protect one fixed free 16x16 plot.
 - `/vx unclaim` — release the free plot while standing in it.
 - `/vx claiminfo` — show the plot owner.
+- An administrator can also use `/vx unclaim` while standing in a chunk to remove abandoned or invalid protection.
 - `/vx property list` — list registered homes, their condominium, prices and availability.
 - `/vx property buy <id>` — purchase an available paid home.
 - `/vx balance` and `/vx pay <player> <amount>` — economy commands.
