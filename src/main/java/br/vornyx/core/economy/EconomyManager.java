@@ -11,54 +11,61 @@ import java.util.UUID;
 public final class EconomyManager {
     private final JavaPlugin plugin;
     private final File file;
-    private YamlConfiguration data;
+    private final YamlConfiguration data;
 
     public EconomyManager(JavaPlugin plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "balances.yml");
-        load();
-    }
-
-    private void load() {
         if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
-        data = YamlConfiguration.loadConfiguration(file);
+        this.data = YamlConfiguration.loadConfiguration(file);
     }
 
     public double getBalance(UUID uuid) {
-        return data.getDouble(uuid.toString(), 0.0);
+        return uuid == null ? 0.0 : data.getDouble(uuid.toString(), 0.0);
     }
 
     public double getBalance(OfflinePlayer player) {
-        return getBalance(player.getUniqueId());
+        return player == null ? 0.0 : getBalance(player.getUniqueId());
     }
 
-    public void setBalance(UUID uuid, double amount) {
-        if (!Double.isFinite(amount) || amount < 0) throw new IllegalArgumentException("Invalid balance");
-        data.set(uuid.toString(), amount);
-        save();
+    public boolean setBalance(UUID uuid, double amount) {
+        if (uuid == null || !Double.isFinite(amount) || amount < 0) return false;
+
+        String key = uuid.toString();
+        boolean existed = data.contains(key);
+        Object previous = data.get(key);
+        data.set(key, amount);
+
+        if (save()) return true;
+        data.set(key, existed ? previous : null);
+        return false;
     }
 
     public boolean deposit(UUID uuid, double amount) {
         if (!validAmount(amount)) return false;
-        setBalance(uuid, getBalance(uuid) + amount);
-        return true;
+        double updated = getBalance(uuid) + amount;
+        if (!Double.isFinite(updated)) return false;
+        return setBalance(uuid, updated);
     }
 
     public boolean withdraw(UUID uuid, double amount) {
-        if (!validAmount(amount) || getBalance(uuid) < amount) return false;
-        setBalance(uuid, getBalance(uuid) - amount);
-        return true;
+        if (!validAmount(amount)) return false;
+        double current = getBalance(uuid);
+        if (current < amount) return false;
+        return setBalance(uuid, current - amount);
     }
 
     private boolean validAmount(double amount) {
         return Double.isFinite(amount) && amount > 0;
     }
 
-    private void save() {
+    private boolean save() {
         try {
             data.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().severe("Could not save balances.yml: " + e.getMessage());
+            return true;
+        } catch (IOException exception) {
+            plugin.getLogger().severe("Could not save balances.yml: " + exception.getMessage());
+            return false;
         }
     }
 }
