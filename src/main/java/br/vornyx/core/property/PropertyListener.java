@@ -98,7 +98,9 @@ public final class PropertyListener implements Listener {
 
     @EventHandler
     public void onBucket(PlayerBucketEvent event) {
-        if (protect(event.getPlayer(), event.getBlock().getLocation())) {
+        Location clicked = event.getBlock().getLocation();
+        Location target = event.getBlock().getRelative(event.getBlockFace()).getLocation();
+        if (protect(event.getPlayer(), clicked) || protect(event.getPlayer(), target)) {
             event.setCancelled(true);
             deny(event.getPlayer());
         }
