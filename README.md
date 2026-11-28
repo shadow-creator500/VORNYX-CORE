@@ -1,28 +1,53 @@
 # VORNYX-CORE
 
-Core plugin for the VORNYX Minecraft Java server (Paper 1.21.5 target).
+Core plugin for the VORNYX Minecraft Java server, targeting Paper 1.21.5 and Java 21.
 
 ## Modules
-- Economy: balance, player transfers and admin balance commands.
-- Homes: set, teleport, delete and list personal homes.
-- Chunk claims: protect a chunk, remove your claim, and inspect claim ownership.
 
-## Commands
-- `/vornyx balance`
-- `/vornyx pay <player> <amount>`
-- `/vornyx eco <give|take|set> <player> <amount>` (admin)
-- `/vornyx home set <name>`
-- `/vornyx home go <name>`
-- `/vornyx home delete <name>`
-- `/vornyx home list`
-- `/vornyx claim` (claims the current chunk)
-- `/vornyx unclaim` (releases your current chunk)
-- `/vornyx claiminfo` (owner of current chunk)
+- **Economy:** persistent balances, player transfers and administrator balance controls. Monetary input is limited to two decimal places.
+- **Homes:** personal teleport points, with 3 homes per regular player and 10 for administrators.
+- **Free plots:** one fixed 16x16 chunk per regular player. Plots cannot be expanded; players can release and claim another free chunk.
+- **Paid housing:** separate protected condominium zones for popular homes and mansions. Each registered house has its own protected 3D region and owner.
+- **Protection:** claims and housing zones protect blocks, interactions, entities, projectiles, fire, fluids, explosions and piston movement.
 
-## Limits
-- Homes: 3 per player; 10 for admins.
-- Claims: 5 chunks per player; 50 for admins.
+## Player commands
 
-Claims protect block breaking, block placement, interactions with clicked blocks, and entity damage by players within claimed chunks. Admin permission `vornyx.admin` bypasses claim restrictions.
+- `/vx balance` — show your balance.
+- `/vx pay <player> <amount>` — transfer money to an online player.
+- `/vx home set <name>`, `/vx home go <name>`, `/vx home delete <name>`, `/vx home list`.
+- `/vx claim` — claim the current free 16x16 chunk.
+- `/vx unclaim` — release your free plot while standing in it.
+- `/vx claiminfo` — show the owner of the current chunk.
+- `/vx condo list` — list registered condominiums.
+- `/vx property list` — list registered homes and availability.
+- `/vx property buy <id>` — buy an available home.
 
-Java 21 and Maven are used to build the plugin. Features require testing on a real server; claim protection does not yet cover every possible plugin or event type.
+## Administrator commands
+
+All administrator commands require `vornyx.admin` (default: server operators).
+
+- `/vx eco <give|take|set> <player> <amount>`
+- `/vx property pos1` and `/vx property pos2` — mark selection corners.
+- `/vx condo create <id> <popular|mansion>` — register the selected horizontal condominium footprint.
+- `/vx condo remove <id>` — remove an empty condominium.
+- `/vx property create <id> <popular|mansion> <price>` — register an individual 3D house parcel inside a matching condominium.
+- `/vx property owner <id> <player|none>` — assign or clear the house owner.
+- `/vx property remove <id>` — remove a house parcel.
+
+See [HOUSING.md](HOUSING.md) for the housing setup workflow and protection behavior.
+
+## Persistence
+
+The plugin stores balances in `balances.yml`, homes in `homes.yml`, free plots in `claims.yml`, and condominiums/paid houses in `properties.yml`, inside the plugin data folder.
+
+## Build
+
+Use Java 21 and Maven:
+
+```sh
+mvn --batch-mode package
+```
+
+GitHub Actions also builds the plugin and publishes a `VORNYX-CORE` artifact.
+
+A successful build confirms that the code compiles. Test commands, purchases, protection boundaries, file persistence and server restarts on the actual hosted Paper server before opening VORNYX to players. The plugin cannot be considered live-tested until that in-game verification has been completed.
