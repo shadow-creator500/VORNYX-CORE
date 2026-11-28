@@ -1,6 +1,8 @@
 package br.vornyx.core.property;
 
 import org.bukkit.ChatColor;
+
+import java.util.UUID;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -195,15 +197,38 @@ public final class PropertyListener implements Listener {
     }
 
     private boolean pistonTouchesProtected(Block piston, java.util.List<Block> moved, BlockFace direction) {
-        if (protectedAt(piston.getLocation())) return true;
+        java.util.List<Location> touched = new java.util.ArrayList<>();
+        touched.add(piston.getLocation());
         for (Block block : moved) {
-            if (protectedAt(block.getLocation())
-                    || protectedAt(block.getRelative(direction).getLocation())
-                    || protectedAt(block.getRelative(direction.getOppositeFace()).getLocation())) {
+            touched.add(block.getLocation());
+            touched.add(block.getRelative(direction).getLocation());
+            touched.add(block.getRelative(direction.getOppositeFace()).getLocation());
+        }
+
+        String expectedZone = null;
+        boolean first = true;
+        for (Location location : touched) {
+            String propertyId = properties.propertyAt(location);
+            String zone;
+            if (propertyId != null) {
+                UUID owner = properties.owner(propertyId);
+                zone = "property:" + propertyId + ":" + (owner == null ? "unowned" : owner);
+            } else {
+                String condominiumId = properties.condominiumAt(location);
+                zone = condominiumId == null ? null : "condominium:" + condominiumId;
+            }
+
+            if (first) {
+                expectedZone = zone;
+                first = false;
+            } else if (!java.util.Objects.equals(expectedZone, zone)) {
                 return true;
             }
         }
-        return false;
+
+        if (expectedZone == null) return false;
+        return !expectedZone.startsWith("property:")
+                || expectedZone.endsWith(":unowned");
     }
 
     @EventHandler
