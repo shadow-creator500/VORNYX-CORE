@@ -687,8 +687,9 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter, Listen
         }
 
         var chunk = player.getLocation().getChunk();
-        if (args[0].equalsIgnoreCase("claim") && properties.intersectsChunk(chunk)) {
-            sender.sendMessage(PREFIX + "Este espaço pertence a uma área de casas protegida.");
+        if (args[0].equalsIgnoreCase("claim")
+                && (properties.intersectsChunk(chunk) || warps.intersectsChunk(chunk))) {
+            sender.sendMessage(PREFIX + "Este chunk pertence a uma área de moradia ou a um ponto público do servidor.");
             return true;
         }
 
