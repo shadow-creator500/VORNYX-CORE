@@ -33,7 +33,7 @@ Run these checks on a private test server before opening VORNYX to players. Use 
 
 - On PlayerA, stand in an unclaimed chunk and run `/vx claim`.
 - Confirm PlayerA can build and use containers inside the plot.
-- On PlayerB, try breaking blocks, placing blocks, opening containers, using buckets and interacting with entities inside PlayerA's plot; each action should be blocked.
+- On PlayerB, try breaking blocks, placing blocks, placing a bed/door across the border, opening containers, using buckets and interacting with entities inside PlayerA's plot; each action should be blocked.
 - Confirm a player can claim only one free chunk at a time and can release it with `/vx unclaim`.
 - Confirm an administrator can remove an abandoned claim with `/vx unclaim` while standing in that chunk.
 - Restart and confirm the claim remains protected.
