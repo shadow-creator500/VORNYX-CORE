@@ -8,9 +8,11 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -63,12 +65,20 @@ public final class PropertyManager {
                     other.getInt("minZ"), other.getInt("maxZ"))) return false;
         }
 
+        List<String> legacyProperties = new ArrayList<>();
         for (String propertyId : ids()) {
             ConfigurationSection property = data.getConfigurationSection(path(propertyId));
-            if (property != null && world.equals(property.getString("world"))
-                    && overlapsXZ(minX, maxX, minZ, maxZ,
+            if (property == null || !world.equals(property.getString("world"))) continue;
+            boolean overlaps = overlapsXZ(minX, maxX, minZ, maxZ,
                     property.getInt("minX"), property.getInt("maxX"),
-                    property.getInt("minZ"), property.getInt("maxZ"))) return false;
+                    property.getInt("minZ"), property.getInt("maxZ"));
+            if (!overlaps) continue;
+
+            boolean contained = property.getInt("minX") >= minX && property.getInt("maxX") <= maxX
+                    && property.getInt("minZ") >= minZ && property.getInt("maxZ") <= maxZ;
+            boolean legacy = property.getString("condominium") == null;
+            if (!contained || !legacy || !type.equals(property.getString("type"))) return false;
+            legacyProperties.add(propertyId);
         }
 
         ConfigurationSection section = data.createSection(condoPath(id));
@@ -78,9 +88,15 @@ public final class PropertyManager {
         section.set("maxX", maxX);
         section.set("minZ", minZ);
         section.set("maxZ", maxZ);
+        for (String propertyId : legacyProperties) {
+            data.set(path(propertyId) + ".condominium", id);
+        }
 
         if (save()) return true;
         data.set(condoPath(id), null);
+        for (String propertyId : legacyProperties) {
+            data.set(path(propertyId) + ".condominium", null);
+        }
         return false;
     }
 
