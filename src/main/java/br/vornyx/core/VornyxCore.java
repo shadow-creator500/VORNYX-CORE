@@ -13,6 +13,9 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -21,7 +24,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-public final class VornyxCore extends JavaPlugin implements TabCompleter {
+public final class VornyxCore extends JavaPlugin implements TabCompleter, Listener {
     private static final String PREFIX = ChatColor.DARK_RED + "[VORNYX] " + ChatColor.GRAY;
     private static final int FREE_PLOT_LIMIT = 1;
 
@@ -32,6 +35,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
 
     @Override
     public void onEnable() {
+        saveDefaultConfig();
         economy = new EconomyManager(this);
         homes = new HomeManager(this);
         claims = new ClaimManager(this);
@@ -39,8 +43,29 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
         economy.recoverPropertyPurchases(properties);
         Bukkit.getPluginManager().registerEvents(new PropertyListener(properties), this);
         Bukkit.getPluginManager().registerEvents(new ClaimListener(claims), this);
+        Bukkit.getPluginManager().registerEvents(this, this);
         if (getCommand("vornyx") != null) getCommand("vornyx").setTabCompleter(this);
         getLogger().info("VORNYX-CORE enabled.");
+    }
+
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        UUID playerId = event.getPlayer().getUniqueId();
+        if (economy.hasAccount(playerId)) return;
+
+        double startingBalance = getConfig().getDouble("economy.starting-balance", 100.0);
+        if (!economy.setBalance(playerId, startingBalance)) {
+            getLogger().severe("Invalid economy.starting-balance setting. Creating the player's account with 0.00 instead.");
+            if (!economy.setBalance(playerId, 0.0)) {
+                getLogger().severe("Could not create an economy account for " + playerId + ".");
+            }
+            return;
+        }
+
+        if (startingBalance > 0) {
+            event.getPlayer().sendMessage(PREFIX + ChatColor.GREEN
+                    + "Saldo inicial recebido: " + format(startingBalance));
+        }
     }
 
     @Override
@@ -55,6 +80,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
         if (args.length == 0) {
             sender.sendMessage(PREFIX + ChatColor.RED + "VORNYX-CORE " + ChatColor.WHITE + "v" + getPluginMeta().getVersion());
             sender.sendMessage(ChatColor.GRAY + "/vornyx balance - ver saldo");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx daily - receber recompensa diária");
             sender.sendMessage(ChatColor.GRAY + "/vornyx pay <jogador> <valor> - transferir");
             sender.sendMessage(ChatColor.GRAY + "/vornyx eco <give|take|set> <jogador> <valor> - admin");
             sender.sendMessage(ChatColor.GRAY + "/vornyx home <set|go|delete|list> - casas");
@@ -72,6 +98,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
             return handleClaim(sender, args);
         }
 
+        if (args[0].equalsIgnoreCase("daily")) return handleDaily(sender, args);
         if (args[0].equalsIgnoreCase("home")) return handleHome(sender, args);
         if (args[0].equalsIgnoreCase("condo")) return handleCondo(sender, args);
         if (args[0].equalsIgnoreCase("property")) return handleProperty(sender, args);
@@ -157,6 +184,53 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
         return true;
     }
 
+    private boolean handleDaily(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(PREFIX + "A recompensa diária precisa ser resgatada por um jogador.");
+            return true;
+        }
+        if (args.length != 1) {
+            sender.sendMessage(PREFIX + "Uso: /vx daily");
+            return true;
+        }
+
+        double reward = getConfig().getDouble("economy.daily-reward", 25.0);
+        long cooldown = getConfig().getLong("economy.daily-cooldown-seconds", 86400L);
+        if (!validAmount(reward) || cooldown <= 0) {
+            sender.sendMessage(PREFIX + ChatColor.RED
+                    + "A recompensa diária está desativada por configuração. Avise a administração.");
+            return true;
+        }
+
+        long now = System.currentTimeMillis() / 1000L;
+        long remaining = economy.dailyCooldownRemaining(player.getUniqueId(), cooldown, now);
+        if (remaining > 0L) {
+            sender.sendMessage(PREFIX + "Você já resgatou sua recompensa. Volte em "
+                    + ChatColor.YELLOW + formatDuration(remaining) + ChatColor.GRAY + ".");
+            return true;
+        }
+
+        if (!economy.claimDaily(player.getUniqueId(), reward, cooldown, now)) {
+            sender.sendMessage(PREFIX + ChatColor.RED
+                    + "Não foi possível salvar a recompensa. Tente novamente mais tarde.");
+            return true;
+        }
+
+        sender.sendMessage(PREFIX + ChatColor.GREEN + "Recompensa diária recebida: "
+                + format(reward) + ChatColor.GRAY + " | Saldo: "
+                + ChatColor.GREEN + format(economy.getBalance(player)));
+        return true;
+    }
+
+    private String formatDuration(long seconds) {
+        long days = seconds / 86400L;
+        long hours = (seconds % 86400L) / 3600L;
+        long minutes = (seconds % 3600L + 59L) / 60L;
+        if (days > 0) return days + "d " + hours + "h";
+        if (hours > 0) return hours + "h " + minutes + "min";
+        return Math.max(1L, minutes) + "min";
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (!command.getName().equalsIgnoreCase("vornyx")) return List.of();
@@ -164,7 +238,7 @@ public final class VornyxCore extends JavaPlugin implements TabCompleter {
         boolean admin = sender.hasPermission("vornyx.admin");
         if (args.length == 1) {
             List<String> options = new ArrayList<>(List.of(
-                    "balance", "pay", "home", "claim", "unclaim", "claiminfo",
+                    "balance", "daily", "pay", "home", "claim", "unclaim", "claiminfo",
                     "condo", "property"
             ));
             if (admin) options.add("eco");
