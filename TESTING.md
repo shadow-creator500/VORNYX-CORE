@@ -1,0 +1,60 @@
+# VORNYX-CORE live test checklist
+
+Run these checks on a private test server before opening VORNYX to players. Use two test accounts where indicated.
+
+## Before installing
+
+- Confirm the server software is Paper 1.21.5 and the server runs Java 21.
+- Stop the server and back up the existing `plugins/VornyxCore` folder before replacing a JAR.
+- Upload the JAR produced by the GitHub Actions artifact named `VORNYX-CORE` into `plugins/`.
+- Start the server and confirm the console contains `VORNYX-CORE enabled.` without a red plugin error.
+
+## Economy
+
+- Run `/vx eco set PlayerA 100.00` as an operator, then `/vx balance` on PlayerA.
+- Run `/vx eco set PlayerA 0` and confirm the zero balance is accepted.
+- Give PlayerA 100.00 again and transfer 12.35 to PlayerB with `/vx pay PlayerB 12.35`.
+- Confirm PlayerA and PlayerB show 87.65 and 12.35.
+- Try a transfer with insufficient funds and a value with more than two decimal places; both should be rejected.
+- Restart the server and confirm both balances are unchanged.
+
+## Homes
+
+- On PlayerA, run `/vx home set base`, `/vx home list`, and `/vx home go base`.
+- Create up to three homes as a regular player and confirm a fourth is rejected.
+- Restart and confirm the saved homes still appear.
+- Confirm an administrator can create up to ten homes.
+
+## Free plots
+
+- On PlayerA, stand in an unclaimed chunk and run `/vx claim`.
+- Confirm PlayerA can build and use containers inside the plot.
+- On PlayerB, try breaking blocks, placing blocks, opening containers, using buckets and interacting with entities inside PlayerA's plot; each action should be blocked.
+- Confirm a player can claim only one free chunk at a time and can release it with `/vx unclaim`.
+- Confirm an administrator can remove an abandoned claim with `/vx unclaim` while standing in that chunk.
+- Restart and confirm the claim remains protected.
+
+## Popular and mansion condominiums
+
+- As an operator, select a rectangle using `/vx property pos1` and `/vx property pos2`, then run `/vx condo create popular-area popular`.
+- Select a separate rectangle and run `/vx condo create mansion-area mansion`.
+- Confirm the two condominium regions cannot overlap.
+- In the popular zone, select one house's full 3D bounds and run `/vx property create popular-house-1 popular 500.00`.
+- Repeat for a mansion inside the mansion zone, using `mansion` as its type.
+- Try registering a popular house outside the popular condominium or a mansion inside the popular condominium; both should fail.
+- Confirm free plots cannot be claimed anywhere inside either condominium, including shared roads and empty spaces.
+- Confirm only the owner can build/interact in a purchased house; other players cannot build in the house or shared condominium area.
+- Buy a test property with `/vx property buy <id>`, restart, and confirm the owner and purchase remain saved.
+- Confirm a condominium cannot be removed while it still contains registered houses.
+
+## Protection boundaries
+
+- Test bucket placement both inside a protected area and from the adjacent outside block toward the protected area.
+- Test pistons pushing or pulling blocks across a claim or housing boundary.
+- Test fire spread, flowing liquids, mob block changes and explosions near protected regions.
+- Confirm normal liquid flow still works between blocks inside the same owned house.
+- Test each case on the actual Paper server; a successful GitHub Actions build proves compilation only, not runtime behavior.
+
+## Before launch
+
+Do not open the server until the test list passes. Keep a copy of the plugin data folder and the previous JAR so the server can be rolled back if a live test exposes a problem.
