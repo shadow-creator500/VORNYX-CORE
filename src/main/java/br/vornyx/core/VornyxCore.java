@@ -13,10 +13,13 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+
 import java.util.UUID;
 
 public final class VornyxCore extends JavaPlugin {
     private static final String PREFIX = ChatColor.DARK_RED + "[VORNYX] " + ChatColor.GRAY;
+    private static final int FREE_PLOT_LIMIT = 1;
+
     private EconomyManager economy;
     private HomeManager homes;
     private ClaimManager claims;
@@ -34,7 +37,9 @@ public final class VornyxCore extends JavaPlugin {
     }
 
     @Override
-    public void onDisable() { getLogger().info("VORNYX-CORE disabled."); }
+    public void onDisable() {
+        getLogger().info("VORNYX-CORE disabled.");
+    }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -42,18 +47,22 @@ public final class VornyxCore extends JavaPlugin {
 
         if (args.length == 0) {
             sender.sendMessage(PREFIX + ChatColor.RED + "VORNYX-CORE " + ChatColor.WHITE + "v" + getPluginMeta().getVersion());
-            sender.sendMessage(ChatColor.GRAY + "/vornyx balance - saldo");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx balance - ver saldo");
             sender.sendMessage(ChatColor.GRAY + "/vornyx pay <jogador> <valor> - transferir");
             sender.sendMessage(ChatColor.GRAY + "/vornyx eco <give|take|set> <jogador> <valor> - admin");
             sender.sendMessage(ChatColor.GRAY + "/vornyx home <set|go|delete|list> - casas");
-            sender.sendMessage(ChatColor.GRAY + "/vornyx claim - proteger chunk");
-            sender.sendMessage(ChatColor.GRAY + "/vornyx unclaim - remover proteção");
-            sender.sendMessage(ChatColor.GRAY + "/vornyx claiminfo - ver dono");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx claim - garantir 1 lote gratuito fixo");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx unclaim - liberar lote gratuito");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx claiminfo - ver dono do lote");
+            sender.sendMessage(ChatColor.GRAY + "/vornyx property <list|buy> - casas populares e mansões");
             return true;
         }
 
-        if (args[0].equalsIgnoreCase("claim") || args[0].equalsIgnoreCase("unclaim") || args[0].equalsIgnoreCase("claiminfo"))
+        if (args[0].equalsIgnoreCase("claim")
+                || args[0].equalsIgnoreCase("unclaim")
+                || args[0].equalsIgnoreCase("claiminfo")) {
             return handleClaim(sender, args);
+        }
 
         if (args[0].equalsIgnoreCase("home")) return handleHome(sender, args);
         if (args[0].equalsIgnoreCase("property")) return handleProperty(sender, args);
@@ -94,7 +103,11 @@ public final class VornyxCore extends JavaPlugin {
                 sender.sendMessage(PREFIX + "Saldo insuficiente.");
                 return true;
             }
-            economy.deposit(target.getUniqueId(), amount);
+            if (!economy.deposit(target.getUniqueId(), amount)) {
+                economy.deposit(payer.getUniqueId(), amount);
+                sender.sendMessage(PREFIX + "Transferência falhou; valor devolvido.");
+                return true;
+            }
             payer.sendMessage(PREFIX + "Você enviou " + ChatColor.GREEN + format(amount) + ChatColor.GRAY + " para " + target.getName() + ".");
             target.sendMessage(PREFIX + ChatColor.GREEN + format(amount) + ChatColor.GRAY + " recebido de " + payer.getName() + ".");
             return true;
@@ -138,39 +151,119 @@ public final class VornyxCore extends JavaPlugin {
     }
 
     private boolean handleProperty(CommandSender sender, String[] args) {
-        if (args.length < 2) { sender.sendMessage(PREFIX + "/vx property <pos1|pos2|create|list|buy|owner|remove>"); return true; }
-        if (args[1].equalsIgnoreCase("remove")) {
-            if(!sender.hasPermission("vornyx.admin")||args.length!=3){sender.sendMessage(PREFIX+"Uso: /vx property remove <id> (admin)");return true;}
-            if(!properties.remove(args[2]))sender.sendMessage(PREFIX+"Propriedade não encontrada.");else sender.sendMessage(PREFIX+ChatColor.GREEN+"Propriedade removida.");return true;
-        }
-        if(args[1].equalsIgnoreCase("owner")) {
-            if(!sender.hasPermission("vornyx.admin")||args.length!=4){sender.sendMessage(PREFIX+"Uso: /vx property owner <id> <jogador|none>");return true;}
-            OfflinePlayer target=Bukkit.getOfflinePlayer(args[3]);UUID owner=args[3].equalsIgnoreCase("none")?null:target.getUniqueId();if(!properties.setOwner(args[2],owner)){sender.sendMessage(PREFIX+"Propriedade não encontrada.");return true;}sender.sendMessage(PREFIX+ChatColor.GREEN+"Proprietário atualizado.");return true;
-        }
-        if (args[1].equalsIgnoreCase("list")) {
-            for (String id : properties.ids()) { UUID owner=properties.owner(id); sender.sendMessage(ChatColor.YELLOW+id+ChatColor.GRAY+" ("+properties.type(id)+") "+format(properties.price(id))+" - "+(owner==null?"disponível":"vendida")); }
+        if (args.length < 2) {
+            sender.sendMessage(PREFIX + "/vx property <pos1|pos2|create|list|buy|owner|remove>");
             return true;
         }
-        if (!(sender instanceof Player player)) { sender.sendMessage(PREFIX+"Comando para jogadores."); return true; }
-        if (args[1].equalsIgnoreCase("pos1")||args[1].equalsIgnoreCase("pos2")) {
-            if(!player.hasPermission("vornyx.admin")){sender.sendMessage(PREFIX+ChatColor.RED+"Sem permissão.");return true;}
-            properties.setPos(player.getUniqueId(),args[1].equalsIgnoreCase("pos1")?0:1,player.getLocation());
-            sender.sendMessage(PREFIX+ChatColor.GREEN+args[1]+" marcado.");return true;
+
+        if (args[1].equalsIgnoreCase("remove")) {
+            if (!sender.hasPermission("vornyx.admin") || args.length != 3) {
+                sender.sendMessage(PREFIX + "Uso: /vx property remove <id> (admin)");
+                return true;
+            }
+            if (!properties.remove(args[2])) {
+                sender.sendMessage(PREFIX + "Propriedade não encontrada ou não foi possível salvar.");
+            } else {
+                sender.sendMessage(PREFIX + ChatColor.GREEN + "Propriedade removida.");
+            }
+            return true;
         }
-        if(args[1].equalsIgnoreCase("create")){
-            if(!player.hasPermission("vornyx.admin")||args.length!=5){sender.sendMessage(PREFIX+"Uso: /vx property create <id> <popular|mansion> <preço>");return true;}
-            String type=args[3].toLowerCase();double price=parseAmount(args[4]);var sel=properties.selection(player.getUniqueId());
-            if(!type.equals("popular")&&!type.equals("mansion")||!validAmount(price)||sel==null||sel[0]==null||sel[1]==null||!properties.create(args[2],type,price,sel[0],sel[1])){sender.sendMessage(PREFIX+ChatColor.RED+"Seleção inválida, ID existente ou preço inválido.");return true;}
-            sender.sendMessage(PREFIX+ChatColor.GREEN+"Propriedade cadastrada: "+args[2]);return true;
+
+        if (args[1].equalsIgnoreCase("owner")) {
+            if (!sender.hasPermission("vornyx.admin") || args.length != 4) {
+                sender.sendMessage(PREFIX + "Uso: /vx property owner <id> <jogador|none>");
+                return true;
+            }
+            OfflinePlayer target = args[3].equalsIgnoreCase("none") ? null : Bukkit.getOfflinePlayer(args[3]);
+            UUID owner = target == null ? null : target.getUniqueId();
+            if (!properties.setOwner(args[2], owner)) {
+                sender.sendMessage(PREFIX + "Propriedade não encontrada ou não foi possível salvar.");
+            } else {
+                sender.sendMessage(PREFIX + ChatColor.GREEN + "Proprietário atualizado.");
+            }
+            return true;
         }
-        if(args[1].equalsIgnoreCase("buy")){
-            if(args.length!=3){sender.sendMessage(PREFIX+"Uso: /vx property buy <id>");return true;}
-            String id=args[2];if(!properties.ids().contains(id)||properties.owner(id)!=null){sender.sendMessage(PREFIX+"Propriedade inexistente ou já vendida.");return true;}
-            double price=properties.price(id);if(!economy.withdraw(player.getUniqueId(),price)){sender.sendMessage(PREFIX+"Saldo insuficiente.");return true;}
-            if(!properties.buy(id,player.getUniqueId())){economy.deposit(player.getUniqueId(),price);sender.sendMessage(PREFIX+"Compra falhou; pagamento devolvido.");return true;}
-            sender.sendMessage(PREFIX+ChatColor.GREEN+"Você comprou "+id+"!");return true;
+
+        if (args[1].equalsIgnoreCase("list")) {
+            if (properties.ids().isEmpty()) {
+                sender.sendMessage(PREFIX + "Nenhuma propriedade cadastrada.");
+                return true;
+            }
+            for (String id : properties.ids()) {
+                UUID owner = properties.owner(id);
+                sender.sendMessage(ChatColor.YELLOW + id + ChatColor.GRAY + " (" + properties.type(id) + ") "
+                        + format(properties.price(id)) + " - " + (owner == null ? "disponível" : "vendida"));
+            }
+            return true;
         }
-        sender.sendMessage(PREFIX+"Subcomando inválido.");return true;
+
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(PREFIX + "Comando para jogadores.");
+            return true;
+        }
+
+        if (args[1].equalsIgnoreCase("pos1") || args[1].equalsIgnoreCase("pos2")) {
+            if (!player.hasPermission("vornyx.admin")) {
+                sender.sendMessage(PREFIX + ChatColor.RED + "Sem permissão.");
+                return true;
+            }
+            properties.setPos(player.getUniqueId(), args[1].equalsIgnoreCase("pos1") ? 0 : 1, player.getLocation());
+            sender.sendMessage(PREFIX + ChatColor.GREEN + args[1] + " marcado.");
+            return true;
+        }
+
+        if (args[1].equalsIgnoreCase("create")) {
+            if (!player.hasPermission("vornyx.admin") || args.length != 5) {
+                sender.sendMessage(PREFIX + "Uso: /vx property create <id> <popular|mansion> <preço>");
+                return true;
+            }
+            String type = args[3].toLowerCase();
+            double price = parseAmount(args[4]);
+            Location[] selection = properties.selection(player.getUniqueId());
+            if (!type.equals("popular") && !type.equals("mansion")
+                    || !validAmount(price) || selection == null
+                    || selection[0] == null || selection[1] == null) {
+                sender.sendMessage(PREFIX + ChatColor.RED + "Seleção, tipo ou preço inválido.");
+                return true;
+            }
+            if (claims.intersects(selection[0], selection[1])) {
+                sender.sendMessage(PREFIX + ChatColor.RED + "A região cruza um lote gratuito já protegido.");
+                return true;
+            }
+            if (!properties.create(args[2], type, price, selection[0], selection[1])) {
+                sender.sendMessage(PREFIX + ChatColor.RED + "ID inválido, região sobreposta ou falha ao salvar.");
+                return true;
+            }
+            sender.sendMessage(PREFIX + ChatColor.GREEN + "Propriedade cadastrada: " + args[2]);
+            return true;
+        }
+
+        if (args[1].equalsIgnoreCase("buy")) {
+            if (args.length != 3) {
+                sender.sendMessage(PREFIX + "Uso: /vx property buy <id>");
+                return true;
+            }
+            String id = args[2];
+            if (!properties.ids().contains(id) || properties.owner(id) != null) {
+                sender.sendMessage(PREFIX + "Propriedade inexistente ou já vendida.");
+                return true;
+            }
+            double price = properties.price(id);
+            if (!economy.withdraw(player.getUniqueId(), price)) {
+                sender.sendMessage(PREFIX + "Saldo insuficiente.");
+                return true;
+            }
+            if (!properties.buy(id, player.getUniqueId())) {
+                economy.deposit(player.getUniqueId(), price);
+                sender.sendMessage(PREFIX + "Compra falhou; pagamento devolvido.");
+                return true;
+            }
+            sender.sendMessage(PREFIX + ChatColor.GREEN + "Você comprou " + id + "!");
+            return true;
+        }
+
+        sender.sendMessage(PREFIX + "Subcomando inválido.");
+        return true;
     }
 
     private boolean handleClaim(CommandSender sender, String[] args) {
@@ -178,31 +271,39 @@ public final class VornyxCore extends JavaPlugin {
             sender.sendMessage(PREFIX + "Este comando precisa ser usado por um jogador.");
             return true;
         }
+
         var chunk = player.getLocation().getChunk();
+        if (properties.intersectsChunk(chunk)) {
+            sender.sendMessage(PREFIX + "Este espaço pertence a uma área de casas protegida.");
+            return true;
+        }
+
         switch (args[0].toLowerCase()) {
             case "claim" -> {
-                int limit = player.hasPermission("vornyx.admin") ? 50 : 5;
+                int limit = player.hasPermission("vornyx.admin") ? 50 : FREE_PLOT_LIMIT;
                 if (!claims.claim(chunk, player.getUniqueId(), limit)) {
-                    sender.sendMessage(PREFIX + "Chunk já protegido ou limite de " + limit + " terrenos atingido.");
+                    sender.sendMessage(PREFIX + "Lote ocupado ou limite atingido. Cada jogador pode ter 1 lote gratuito fixo.");
                     return true;
                 }
-                sender.sendMessage(PREFIX + ChatColor.GREEN + "Chunk protegido! Limite: " + limit + ".");
+                sender.sendMessage(PREFIX + ChatColor.GREEN + "Seu lote gratuito de 16x16 foi protegido. Não é possível expandi-lo.");
             }
             case "unclaim" -> {
                 if (!claims.unclaim(chunk, player.getUniqueId())) {
-                    sender.sendMessage(PREFIX + "Você não é dono deste terreno.");
+                    sender.sendMessage(PREFIX + "Você não é dono deste lote.");
                     return true;
                 }
                 sender.sendMessage(PREFIX + ChatColor.GREEN + "Proteção removida.");
             }
             case "claiminfo" -> {
-                var owner = claims.owner(chunk);
-                if (owner == null) sender.sendMessage(PREFIX + "Este chunk está livre.");
-                else {
-                    var offline = Bukkit.getOfflinePlayer(owner);
-                    sender.sendMessage(PREFIX + "Dono: " + ChatColor.YELLOW + offline.getName());
+                UUID owner = claims.owner(chunk);
+                if (owner == null) {
+                    sender.sendMessage(PREFIX + "Este lote está livre.");
+                } else {
+                    OfflinePlayer offline = Bukkit.getOfflinePlayer(owner);
+                    sender.sendMessage(PREFIX + "Dono: " + ChatColor.YELLOW + (offline.getName() == null ? owner : offline.getName()));
                 }
             }
+            default -> sender.sendMessage(PREFIX + "Comando inválido.");
         }
         return true;
     }
@@ -216,6 +317,7 @@ public final class VornyxCore extends JavaPlugin {
             sender.sendMessage(PREFIX + "Uso: /vornyx home <set|go|delete|list> [nome]");
             return true;
         }
+
         String action = args[1].toLowerCase();
         int limit = player.hasPermission("vornyx.admin") ? 10 : 3;
         switch (action) {
@@ -264,9 +366,18 @@ public final class VornyxCore extends JavaPlugin {
     }
 
     private double parseAmount(String input) {
-        try { return Double.parseDouble(input); }
-        catch (NumberFormatException ignored) { return Double.NaN; }
+        try {
+            return Double.parseDouble(input);
+        } catch (NumberFormatException ignored) {
+            return Double.NaN;
+        }
     }
-    private boolean validAmount(double amount) { return Double.isFinite(amount) && amount > 0; }
-    private String format(double amount) { return String.format(java.util.Locale.US, "%.2f", amount); }
+
+    private boolean validAmount(double amount) {
+        return Double.isFinite(amount) && amount > 0;
+    }
+
+    private String format(double amount) {
+        return String.format(java.util.Locale.US, "%.2f", amount);
+    }
 }
