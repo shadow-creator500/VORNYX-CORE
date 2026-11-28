@@ -24,7 +24,7 @@ Use the same two selection points for a condominium and then for each house:
 6. Register the house with `/vx property create <id> <popular|mansion> <price>`. The plugin assigns it to the matching condominium when the entire horizontal footprint is inside that zone.
 7. Use `/vx condo list` and `/vx property list` to review the registered areas and houses.
 
-Condominium limits are horizontal (X/Z), so the two condominium points can be marked at ground level. Each individual house still uses the full three-dimensional selection, including height.
+Condominium limits are horizontal (X/Z), so the two condominium points can be marked at ground level. Each individual house still uses the full three-dimensional selection, including height. Existing houses from an older plugin version can be attached automatically when they are fully inside the new condominium and their saved type matches.
 
 To set or clear a house owner, use `/vx property owner <id> <player|none>`. Remove a house with `/vx property remove <id>`. A condominium can only be removed after all houses registered inside it have been removed: `/vx condo remove <id>`. An administrator can also use `/vx unclaim` while standing in a chunk to remove abandoned or invalid protection.
 
