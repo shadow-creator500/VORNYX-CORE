@@ -1,0 +1,10 @@
+# VORNYX economy settings. Values are editable by the server administrator.
+economy:
+  # Money assigned once when a player first joins.
+  starting-balance: 100.00
+
+  # Amount players can claim with /vx daily.
+  daily-reward: 25.00
+
+  # Time between daily rewards (86400 = 24 hours).
+  daily-cooldown-seconds: 86400
