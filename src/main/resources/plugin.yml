@@ -6,10 +6,10 @@ author: shadow-creator500
 description: Core plugin for the VORNYX Minecraft server.
 commands:
   vornyx:
-    description: Main VORNYX Core command
+    description: Main VORNYX Core and economy command
     usage: /vornyx
     aliases: [vx]
 permissions:
   vornyx.admin:
-    description: Access to VORNYX Core admin command
+    description: Access to VORNYX Core admin and economy management
     default: op
